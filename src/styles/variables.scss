@@ -1,0 +1,122 @@
+// Colors — Mapped to vork-ui Warm Studio × Obsidian CSS Tokens
+$color-bg-canvas: var(--vk-bg-canvas, #f7f5f2);
+$color-bg-elevated: var(--vk-bg-surface, #ffffff);
+$color-bg-card: var(--vk-bg-elevated, #f9f7f4);
+$color-bg-hover: var(--vk-bg-hover, #efe9e1);
+$color-bg-input: var(--vk-bg-surface, #ffffff);
+$color-bg-overlay: var(--vk-bg-overlay, rgba(24, 24, 27, 0.42));
+$color-bg-stage-paper: #ffffff;
+$color-bg-stage-midnight: #05070b;
+$color-bg-stage-checker-a: #f3eee8;
+$color-bg-stage-checker-b: #ffffff;
+$color-bg-subtitle: rgba(24, 24, 27, 0.86);
+
+$color-border-subtle: var(--vk-border-subtle, #ece7e0);
+$color-border-medium: var(--vk-border, #dfd8ce);
+$color-border-strong: var(--vk-border-strong, #c9bfb2);
+$color-border-accent: rgba(249, 115, 22, 0.45);
+
+$color-text-primary: var(--vk-text-primary, #18181b);
+$color-text-secondary: var(--vk-text-secondary, #52525b);
+$color-text-muted: var(--vk-text-muted, #8a8178);
+$color-text-inverse: var(--vk-text-inverse, #ffffff);
+
+$color-accent-light: #ff8a2b;
+$color-accent-primary: var(--vk-accent, #f97316);
+$color-accent-primary-hover: var(--vk-accent-hover, #ea580c);
+$color-accent-primary-soft: var(--vk-accent-soft, rgba(249, 115, 22, 0.12));
+$color-accent-cyan: var(--vk-accent-hover, #ea580c);
+$color-accent-cyan-soft: var(--vk-accent-soft, rgba(234, 88, 12, 0.12));
+$color-brand-badge-text: #fed7aa;
+
+$color-success: var(--vk-success, #059669);
+$color-success-soft: var(--vk-success-soft, rgba(5, 150, 105, 0.12));
+$color-warning: var(--vk-warning, #d97706);
+$color-warning-soft: var(--vk-warning-soft, rgba(217, 119, 6, 0.14));
+$color-error: var(--vk-danger, #dc2626);
+$color-error-soft: var(--vk-danger-soft, rgba(220, 38, 38, 0.11));
+
+// Preset Swatch Colors
+$color-preset-editorial-1: #f97316;
+$color-preset-editorial-2: #fb923c;
+$color-preset-minimal-1: #38bdf8;
+$color-preset-minimal-2: #818cf8;
+$color-preset-chalk-1: #fde047;
+$color-preset-chalk-2: #86efac;
+$color-preset-cursor-1: #3b82f6;
+$color-preset-cursor-2: #10b981;
+$color-preset-data-1: #f97316;
+$color-preset-data-2: #06b6d4;
+$color-preset-comic-1: #f43f5e;
+$color-preset-comic-2: #facc15;
+$color-preset-cyber-1: #d946ef;
+$color-preset-cyber-2: #22d3ee;
+
+// Typography
+$font-sans: var(
+  --vk-font-sans,
+  'Inter',
+  -apple-system,
+  BlinkMacSystemFont,
+  'Segoe UI',
+  'PingFang SC',
+  'Hiragino Sans GB',
+  'Microsoft YaHei',
+  sans-serif
+);
+$font-mono: var(
+  --vk-font-mono,
+  'JetBrains Mono',
+  'SFMono-Regular',
+  ui-monospace,
+  Menlo,
+  Monaco,
+  Consolas,
+  monospace
+);
+
+$text-xs: 0.75rem;
+$text-sm: 0.8125rem;
+$text-base: 0.875rem;
+$text-md: 0.9375rem;
+$text-lg: 1.0625rem;
+$text-xl: 1.25rem;
+$text-2xl: 1.625rem;
+
+// Spacing
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
+$space-5: 1.25rem;
+$space-6: 1.5rem;
+$space-8: 2rem;
+
+// Radii
+$radius-sm: var(--vk-radius-sm, 0.375rem);
+$radius-md: var(--vk-radius-md, 0.5rem);
+$radius-lg: var(--vk-radius-lg, 0.75rem);
+$radius-xl: var(--vk-radius-xl, 1rem);
+$radius-full: var(--vk-radius-full, 9999px);
+
+// Shadows
+$shadow-sm: var(--vk-shadow-sm, 0 2px 6px rgba(24, 24, 27, 0.07));
+$shadow-md: var(--vk-shadow-md, 0 8px 24px rgba(24, 24, 27, 0.1));
+$shadow-lg: var(--vk-shadow-lg, 0 18px 42px rgba(24, 24, 27, 0.14));
+$shadow-glow: 0 6px 18px rgba(249, 115, 22, 0.24);
+
+// Layout Dimensions
+$header-height: var(--vk-topbar-height, 3.375rem);
+$sidebar-width: 25rem;
+$timeline-height: 11.5rem;
+
+// Z-index Layers
+$z-base: 1;
+$z-sticky: var(--vk-z-sticky, 30);
+$z-dropdown: var(--vk-z-dropdown, 50);
+$z-modal: var(--vk-z-modal, 80);
+$z-toast: var(--vk-z-toast, 100);
+
+// Transitions
+$transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+$transition-base: 240ms cubic-bezier(0.4, 0, 0.2, 1);

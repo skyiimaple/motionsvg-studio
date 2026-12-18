@@ -1,0 +1,55 @@
+{
+  "name": "motionsvg-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-powered SVG vector animation and multi-scene explainer video studio built with Nuxt 3, Vue 3, and TypeScript.",
+  "keywords": [
+    "svg",
+    "animation",
+    "ai",
+    "explainer-video",
+    "nuxt3",
+    "vue3",
+    "typescript",
+    "webm",
+    "gif"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host 0.0.0.0",
+    "build": "nuxt build",
+    "typecheck": "nuxt typecheck",
+    "preview": "nuxt preview --host 0.0.0.0",
+    "start": "HOST=0.0.0.0 PORT=3000 node .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint src server",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\""
+  },
+  "dependencies": {
+    "@pinia/nuxt": "^0.10.1",
+    "gifenc": "^1.0.3",
+    "nuxt": "^3.16.2",
+    "pinia": "^3.0.1",
+    "vork-ui": "^1.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "@types/node": "^22.13.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-vue": "^9.33.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.5.3",
+    "sass": "^1.85.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.26.1",
+    "vue-eslint-parser": "^10.1.1",
+    "vue-tsc": "^2.2.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@parcel/watcher",
+      "vue-demi"
+    ]
+  }
+}

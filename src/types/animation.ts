@@ -1,0 +1,83 @@
+export type ProjectModeType = 'svg' | 'video';
+
+export type AspectRatioType = '16:9' | '9:16' | '1:1' | '4:3';
+
+export type StageBackgroundType = 'dark-grid' | 'light-paper' | 'checkerboard' | 'midnight';
+
+export type SceneTransitionType = 'fade' | 'slide-left' | 'zoom' | 'cut';
+
+export type StylePresetIdType =
+  | 'editorial-diagram'
+  | 'minimal-tech'
+  | 'chalkboard-lesson'
+  | 'cursor-demo'
+  | 'data-journalism'
+  | 'comic-motion'
+  | 'neon-cyber';
+
+export interface ISceneItem {
+  id: string;
+  title: string;
+  durationMs: number;
+  transition: SceneTransitionType;
+  subtitle: string;
+  svgMarkup: string;
+  stylePreset: StylePresetIdType;
+}
+
+export interface IChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+  snapshotScenes?: ISceneItem[];
+}
+
+export interface IAnimationProject {
+  id: string;
+  title: string;
+  description: string;
+  mode: ProjectModeType;
+  aspectRatio: AspectRatioType;
+  background: StageBackgroundType;
+  stylePreset: StylePresetIdType;
+  scenes: ISceneItem[];
+  chatHistory: IChatMessage[];
+  updatedAt: string;
+}
+
+export interface IExportVideoOptions {
+  format: 'webm' | 'gif';
+  fps: 15 | 24 | 30;
+  resolution: '720p' | '1080p';
+  includeSubtitles: boolean;
+}
+
+export interface IStylePreset {
+  id: StylePresetIdType;
+  name: string;
+  badge: string;
+  description: string;
+  palette: [string, string, string, string];
+  promptGuide: string;
+}
+
+export interface IShowcaseTemplate {
+  id: string;
+  title: string;
+  description: string;
+  mode: ProjectModeType;
+  aspectRatio: AspectRatioType;
+  background: StageBackgroundType;
+  stylePreset: StylePresetIdType;
+  tags: string[];
+  scenes: ISceneItem[];
+}
+
+export interface ISvgLayerInfo {
+  index: number;
+  id: string;
+  tag: string;
+  label: string;
+  isHidden: boolean;
+}

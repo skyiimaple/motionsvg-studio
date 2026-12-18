@@ -1,0 +1,60 @@
+import { defineNuxtConfig } from 'nuxt/config';
+
+export default defineNuxtConfig({
+  compatibilityDate: '2025-03-01',
+  devtools: { enabled: false },
+  devServer: {
+    host: '0.0.0.0',
+    port: 3000,
+  },
+  srcDir: 'src/',
+  serverDir: 'server',
+  modules: ['@pinia/nuxt'],
+  css: ['vork-ui/style.css', '@/styles/index.scss'],
+  build: {
+    transpile: ['vork-ui'],
+  },
+  typescript: {
+    strict: true,
+    typeCheck: false,
+  },
+  routeRules: {
+    '/': { ssr: false },
+    '/gallery': { ssr: true },
+  },
+  runtimeConfig: {
+    openaiApiKey: process.env.OPENAI_API_KEY ?? '',
+    openaiBaseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+    anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
+    anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com',
+    geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+    geminiBaseUrl: process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+  },
+  vite: {
+    css: {
+      preprocessorOptions: {
+        scss: {
+          additionalData: '@use "@/styles/variables" as *;\n',
+        },
+      },
+    },
+  },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'zh-CN' },
+      title: 'MotionSVG Studio — AI SVG 动画与解说视频工作台',
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      meta: [
+        {
+          name: 'theme-color',
+          content: '#f97316',
+        },
+        {
+          name: 'description',
+          content:
+            '输入自然语言即可生成矢量 SVG 动画与多场景解说视频，支持实时时间轴预览、风格预设与 SVG/HTML/Vue/WebM/GIF 导出。',
+        },
+      ],
+    },
+  },
+});
