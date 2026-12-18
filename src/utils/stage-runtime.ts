@@ -26,10 +26,7 @@ const resolveStageBodyCss = (background: StageBackgroundType): string => {
   ].join('\n');
 };
 
-export const buildStageSrcdoc = (
-  rawSvgMarkup: string,
-  background: StageBackgroundType,
-): string => {
+export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgroundType): string => {
   const safeSvg = sanitizeSvgMarkup(rawSvgMarkup);
   const bodyBgCss = resolveStageBodyCss(background);
 

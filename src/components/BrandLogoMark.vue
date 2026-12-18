@@ -7,7 +7,14 @@
     aria-hidden="true"
   >
     <defs>
-      <linearGradient id="brandOrangeBg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <linearGradient
+        id="brandOrangeBg"
+        x1="2"
+        y1="2"
+        x2="38"
+        y2="38"
+        gradientUnits="userSpaceOnUse"
+      >
         <stop offset="0%" class="brand-stop-light" />
         <stop offset="55%" class="brand-stop-primary" />
         <stop offset="100%" class="brand-stop-deep" />

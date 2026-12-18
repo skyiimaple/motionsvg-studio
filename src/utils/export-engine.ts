@@ -87,8 +87,7 @@ defineOptions({
 export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string => {
   const ratio = getAspectRatioSpec(project.aspectRatio);
   const bgFill = getBackgroundCanvasFill(project.background);
-  const scenesToExport =
-    project.mode === 'svg' ? project.scenes.slice(0, 1) : project.scenes;
+  const scenesToExport = project.mode === 'svg' ? project.scenes.slice(0, 1) : project.scenes;
 
   const serializedScenes = JSON.stringify(
     scenesToExport.map((scene) => ({
@@ -356,13 +355,8 @@ export const exportProjectMedia = async (
   onProgress: (percent: number, label: string) => void,
   signal?: AbortSignal,
 ): Promise<Blob> => {
-  const scenes: ISceneItem[] =
-    project.mode === 'svg' ? project.scenes.slice(0, 1) : project.scenes;
-  const { width, height } = resolveExportResolution(
-    project,
-    options.resolution,
-    options.format,
-  );
+  const scenes: ISceneItem[] = project.mode === 'svg' ? project.scenes.slice(0, 1) : project.scenes;
+  const { width, height } = resolveExportResolution(project, options.resolution, options.format);
   const bgFill = getBackgroundCanvasFill(project.background);
   const frameIntervalMs = 1000 / options.fps;
 
@@ -460,7 +454,10 @@ export const exportProjectMedia = async (
 
         processedFrames += 1;
         const pct = Math.min(99, Math.round((processedFrames / totalFrames) * 100));
-        onProgress(pct, `正在渲染第 ${sIdx + 1}/${scenes.length} 幕 (${processedFrames}/${totalFrames} 帧)`);
+        onProgress(
+          pct,
+          `正在渲染第 ${sIdx + 1}/${scenes.length} 幕 (${processedFrames}/${totalFrames} 帧)`,
+        );
       }
     }
 

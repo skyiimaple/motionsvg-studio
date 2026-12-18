@@ -17,12 +17,7 @@
       </header>
 
       <div class="template-grid">
-        <VCard
-          v-for="tpl in filteredTemplates"
-          :key="tpl.id"
-          padding="none"
-          hoverable
-        >
+        <VCard v-for="tpl in filteredTemplates" :key="tpl.id" padding="none" hoverable>
           <div class="template-card__preview">
             <img
               :src="toSvgDataUrl(tpl.scenes[0].svgMarkup)"

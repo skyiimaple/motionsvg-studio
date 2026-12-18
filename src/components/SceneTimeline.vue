@@ -119,7 +119,14 @@
 </template>
 
 <script setup lang="ts">
-import { VButton, VIconButton, VInput, VSelect, type SelectValue, type VSelectOption } from 'vork-ui';
+import {
+  VButton,
+  VIconButton,
+  VInput,
+  VSelect,
+  type SelectValue,
+  type VSelectOption,
+} from 'vork-ui';
 import type { SceneTransitionType } from '@/types/animation';
 import { SCENE_TRANSITION_LIST } from '@/constants/stage-config';
 import type { IUsePlaybackReturn } from '@/composables/use-playback';

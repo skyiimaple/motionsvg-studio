@@ -89,16 +89,15 @@ export const extractSvgLayers = (svgMarkup: string): ISvgLayerInfo[] => {
   }
 
   const skipTags = new Set(['defs', 'style', 'title', 'desc', 'metadata']);
-  const elements = Array.from(svg.children).filter(
-    (el) => !skipTags.has(el.tagName.toLowerCase()),
-  );
+  const elements = Array.from(svg.children).filter((el) => !skipTags.has(el.tagName.toLowerCase()));
 
   return elements.map((el, index) => {
     const id = el.getAttribute('id') ?? '';
     const className = el.getAttribute('class') ?? '';
     const tag = el.tagName.toLowerCase();
     const label = id || className || `${tag} #${index + 1}`;
-    const isHidden = el.getAttribute('data-layer-hidden') === 'true' || el.getAttribute('display') === 'none';
+    const isHidden =
+      el.getAttribute('data-layer-hidden') === 'true' || el.getAttribute('display') === 'none';
 
     return {
       index,
@@ -122,9 +121,7 @@ export const toggleSvgLayerVisibility = (svgMarkup: string, layerIndex: number):
   }
 
   const skipTags = new Set(['defs', 'style', 'title', 'desc', 'metadata']);
-  const elements = Array.from(svg.children).filter(
-    (el) => !skipTags.has(el.tagName.toLowerCase()),
-  );
+  const elements = Array.from(svg.children).filter((el) => !skipTags.has(el.tagName.toLowerCase()));
   const target = elements[layerIndex];
   if (!target) {
     return svgMarkup;

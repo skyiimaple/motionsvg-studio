@@ -1,8 +1,4 @@
-import type {
-  AspectRatioType,
-  SceneTransitionType,
-  StageBackgroundType,
-} from '@/types/animation';
+import type { AspectRatioType, SceneTransitionType, StageBackgroundType } from '@/types/animation';
 
 export interface IAspectRatioSpec {
   id: AspectRatioType;
@@ -60,7 +56,5 @@ export const getAspectRatioSpec = (ratio: AspectRatioType): IAspectRatioSpec => 
 };
 
 export const getBackgroundCanvasFill = (background: StageBackgroundType): string => {
-  return (
-    STAGE_BACKGROUND_LIST.find((item) => item.id === background)?.canvasFill ?? '#0b0e14'
-  );
+  return STAGE_BACKGROUND_LIST.find((item) => item.id === background)?.canvasFill ?? '#0b0e14';
 };

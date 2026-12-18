@@ -7,7 +7,11 @@ import type {
 
 const parseJsonError = async (response: Response): Promise<string> => {
   try {
-    const data = (await response.json()) as { statusMessage?: string; message?: string; error?: string };
+    const data = (await response.json()) as {
+      statusMessage?: string;
+      message?: string;
+      error?: string;
+    };
     return data.statusMessage || data.message || data.error || `请求失败 (${response.status})`;
   } catch {
     return `请求失败 (${response.status})`;

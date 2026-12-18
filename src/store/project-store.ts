@@ -193,7 +193,10 @@ export const useProjectStore = defineStore('project', () => {
   const deleteScene = (index: number): void => {
     if (project.value.scenes.length <= 1) return;
     project.value.scenes.splice(index, 1);
-    activeSceneIndex.value = Math.max(0, Math.min(activeSceneIndex.value, project.value.scenes.length - 1));
+    activeSceneIndex.value = Math.max(
+      0,
+      Math.min(activeSceneIndex.value, project.value.scenes.length - 1),
+    );
     persistProject();
   };
 

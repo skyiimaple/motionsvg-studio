@@ -1,11 +1,6 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type {
-  ILlmServerStatus,
-  ILlmSettings,
-  IProviderPreset,
-  LlmProviderType,
-} from '@/types/llm';
+import type { ILlmServerStatus, ILlmSettings, IProviderPreset, LlmProviderType } from '@/types/llm';
 import { fetchServerLlmStatus } from '@/api/llm-client';
 
 const SETTINGS_STORAGE_KEY = 'motionsvg_llm_settings_v1';
@@ -124,8 +119,7 @@ export const useLlmStore = defineStore('llm', () => {
   };
 
   const setProvider = (provider: LlmProviderType): void => {
-    const preset =
-      PROVIDER_PRESETS.find((item) => item.id === provider) ?? PROVIDER_PRESETS[0];
+    const preset = PROVIDER_PRESETS.find((item) => item.id === provider) ?? PROVIDER_PRESETS[0];
     settings.value = {
       ...settings.value,
       provider,

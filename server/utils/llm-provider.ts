@@ -86,9 +86,7 @@ const callOpenAiCompatible = async (
   messages: ILlmServerMessage[],
   temperature: number,
 ): Promise<ILlmServerNormalizedResponse> => {
-  const endpoint = baseUrl.endsWith('/chat/completions')
-    ? baseUrl
-    : `${baseUrl}/chat/completions`;
+  const endpoint = baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`;
   const payloadMessages = [
     ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
     ...messages.map((item) => ({ role: item.role, content: item.content })),

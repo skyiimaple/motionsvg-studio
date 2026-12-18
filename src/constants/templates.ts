@@ -16,7 +16,8 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
         title: '01 · 文本分词与向量嵌入',
         durationMs: 4500,
         transition: 'fade',
-        subtitle: '首先，大语言模型会将输入的自然语言句子拆分为最小语义单元 Token，并映射为高维向量。',
+        subtitle:
+          '首先，大语言模型会将输入的自然语言句子拆分为最小语义单元 Token，并映射为高维向量。',
         stylePreset: 'editorial-diagram',
         svgMarkup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
   <style>

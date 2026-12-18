@@ -117,7 +117,10 @@ export const parseSingleSceneJsonResponse = (
       const svgRaw = typeof parsed.svgMarkup === 'string' ? parsed.svgMarkup : cleaned;
       return {
         id: `scene-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : fallbackTitle,
+        title:
+          typeof parsed.title === 'string' && parsed.title.trim()
+            ? parsed.title.trim()
+            : fallbackTitle,
         durationMs:
           typeof parsed.durationMs === 'number' && parsed.durationMs >= 1500
             ? Math.min(15000, Math.round(parsed.durationMs))

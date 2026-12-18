@@ -67,11 +67,7 @@
           </VFormField>
 
           <VFormField label="帧率 (FPS)" for-id="exportFpsSelect">
-            <VSelect
-              id="exportFpsSelect"
-              v-model="mediaOptions.fps"
-              :options="fpsOptions"
-            />
+            <VSelect id="exportFpsSelect" v-model="mediaOptions.fps" :options="fpsOptions" />
           </VFormField>
 
           <VFormField label="清晰度" for-id="exportResSelect">
@@ -84,10 +80,7 @@
           </VFormField>
 
           <div class="subtitle-toggle-wrap">
-            <VCheckbox
-              v-model="mediaOptions.includeSubtitles"
-              label="烧录解说字幕条到画面底部"
-            />
+            <VCheckbox v-model="mediaOptions.includeSubtitles" label="烧录解说字幕条到画面底部" />
           </div>
         </div>
 
@@ -100,11 +93,7 @@
         />
 
         <div class="media-actions">
-          <VButton
-            v-if="isExporting"
-            variant="danger"
-            @click="handleCancelExport"
-          >
+          <VButton v-if="isExporting" variant="danger" @click="handleCancelExport">
             取消渲染
           </VButton>
           <VButton

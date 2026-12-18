@@ -165,7 +165,8 @@ export const generateDemoMultiScenes = (
 
   const clampedCount = Math.max(2, Math.min(5, sceneCount));
   const scenes: ISceneItem[] = stageTemplates.slice(0, clampedCount).map((tpl, index) => {
-    const svgMarkup = sanitizeSvgMarkup(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ratio.width} ${ratio.height}">
+    const svgMarkup =
+      sanitizeSvgMarkup(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ratio.width} ${ratio.height}">
   <style>
     @keyframes enterBlock {
       0% { opacity: 0; transform: translateY(22px); }

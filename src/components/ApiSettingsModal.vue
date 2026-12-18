@@ -101,12 +101,8 @@
         </VButton>
 
         <div class="footer-actions">
-          <VButton variant="ghost" @click="llmStore.closeSettingsModal()">
-            取消
-          </VButton>
-          <VButton variant="primary" @click="handleSaveSettings">
-            保存配置
-          </VButton>
+          <VButton variant="ghost" @click="llmStore.closeSettingsModal()"> 取消 </VButton>
+          <VButton variant="primary" @click="handleSaveSettings"> 保存配置 </VButton>
         </div>
       </div>
     </template>
