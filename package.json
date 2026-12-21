@@ -23,7 +23,8 @@
     "start": "HOST=0.0.0.0 PORT=3000 node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "lint": "eslint src server",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\""
+    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\"",
+    "test": "node --experimental-strip-types --test server/utils/*.test.ts"
   },
   "dependencies": {
     "@pinia/nuxt": "^0.10.1",

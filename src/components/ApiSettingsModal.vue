@@ -56,6 +56,11 @@
         </VFormField>
       </div>
 
+      <p class="base-url-hint">
+        自定义地址需为公网 HTTPS，并填写你自己的 API
+        Key。使用服务端密钥时会固定走官方或环境变量地址。
+      </p>
+
       <VFormField
         label="API Key（仅存当前页面内存，绝不写入浏览器存储）"
         for-id="llmApiKeyInput"
@@ -67,7 +72,7 @@
             v-model="apiKeyDraft"
             :type="isKeyVisible ? 'text' : 'password'"
             autocomplete="off"
-            placeholder="sk-... / AIza...（留空则尝试使用服务端 .env 密钥）"
+            placeholder="sk-... / AIza...（官方供应商可留空以使用服务端密钥；自定义接口必须填写）"
           />
           <VButton size="sm" variant="outline" @click="isKeyVisible = !isKeyVisible">
             {{ isKeyVisible ? '隐藏' : '显示' }}
@@ -249,6 +254,13 @@ const handleTestConnection = async (): Promise<void> => {
     color: $color-text-primary;
     font-weight: 600;
   }
+}
+
+.base-url-hint {
+  margin: 0;
+  font-size: $text-xs;
+  color: $color-text-secondary;
+  line-height: 1.5;
 }
 
 .model-quick-tags {
