@@ -28,7 +28,8 @@ export default defineNuxtConfig({
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
     anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com',
     geminiApiKey: process.env.GEMINI_API_KEY ?? '',
-    geminiBaseUrl: process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+    geminiBaseUrl:
+      process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
     kimiApiKey: process.env.KIMI_API_KEY ?? '',
     kimiBaseUrl: process.env.KIMI_BASE_URL ?? 'https://api.moonshot.cn/v1',
     glmApiKey: process.env.GLM_API_KEY ?? '',
@@ -49,7 +50,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      htmlAttrs: { lang: 'zh-CN' },
+      htmlAttrs: { lang: 'zh-CN', 'data-theme': 'dark' },
       title: 'MotionSVG Studio — AI SVG 动画与解说视频工作台',
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
       meta: [

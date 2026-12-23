@@ -13,7 +13,11 @@ export type StylePresetIdType =
   | 'cursor-demo'
   | 'data-journalism'
   | 'comic-motion'
-  | 'neon-cyber';
+  | 'neon-cyber'
+  | 'marker-sketch'
+  | 'keynote-kinetic';
+
+export type TemplateCategoryType = 'tech' | 'edu' | 'data' | 'product' | 'brand' | 'loader';
 
 export interface ISceneItem {
   id: string;
@@ -66,6 +70,8 @@ export interface IShowcaseTemplate {
   id: string;
   title: string;
   description: string;
+  prompt: string;
+  category: TemplateCategoryType;
   mode: ProjectModeType;
   aspectRatio: AspectRatioType;
   background: StageBackgroundType;

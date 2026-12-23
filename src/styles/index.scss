@@ -1,5 +1,24 @@
 @use './mixins' as *;
 
+[data-theme='dark'],
+.dark {
+  --vk-bg-canvas: #090b10;
+  --vk-bg-rail: #0f1219;
+  --vk-bg-surface: #141821;
+  --vk-bg-elevated: #1b202c;
+  --vk-bg-hover: #232a38;
+  --vk-bg-code: #0b0e14;
+  --vk-border: rgba(255, 255, 255, 0.09);
+  --vk-border-subtle: rgba(255, 255, 255, 0.06);
+  --vk-border-strong: rgba(255, 255, 255, 0.16);
+  --vk-text-primary: #f4f6fa;
+  --vk-text-secondary: #9aa4b2;
+  --vk-text-muted: #6c7686;
+  --vk-accent: #f97316;
+  --vk-accent-hover: #fb923c;
+  --vk-accent-soft: rgba(249, 115, 22, 0.14);
+}
+
 *,
 *::before,
 *::after {

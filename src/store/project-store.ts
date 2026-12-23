@@ -32,8 +32,9 @@ const cloneScenes = (scenes: ISceneItem[]): ISceneItem[] => {
 };
 
 const createProjectFromTemplate = (template: IShowcaseTemplate): IAnimationProject => {
+  const now = Date.now();
   return {
-    id: `proj-${template.id}-${Date.now()}`,
+    id: `proj-${template.id}-${now}`,
     title: template.title,
     description: template.description,
     mode: template.mode,
@@ -43,14 +44,20 @@ const createProjectFromTemplate = (template: IShowcaseTemplate): IAnimationProje
     scenes: cloneScenes(template.scenes),
     chatHistory: [
       {
-        id: `msg-init-${Date.now()}`,
+        id: `msg-prompt-${now}`,
+        role: 'user',
+        content: template.prompt,
+        createdAt: new Date(now - 1000).toISOString(),
+      },
+      {
+        id: `msg-init-${now}`,
         role: 'assistant',
-        content: `已载入模板《${template.title}》。你可以直接点击播放预览，或输入新的提示词继续修改动效与分镜。`,
-        createdAt: new Date().toISOString(),
+        content: `已载入模板《${template.title}》。上方为该模板对应的参考提示词，你可以直接播放预览，或继续发送指令微调动效与分镜。`,
+        createdAt: new Date(now).toISOString(),
         snapshotScenes: cloneScenes(template.scenes),
       },
     ],
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date(now).toISOString(),
   };
 };
 

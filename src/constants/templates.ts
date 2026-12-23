@@ -1,10 +1,27 @@
 import type { IShowcaseTemplate } from '@/types/animation';
+import { EXTRA_SHOWCASE_TEMPLATES, TEMPLATE_CATEGORIES } from '@/constants/templates-extra';
+import { MORE_SHOWCASE_TEMPLATES } from '@/constants/templates-more';
+import { BATCH_A_TEMPLATES } from '@/constants/templates-batch-a';
+import { BATCH_B_TEMPLATES } from '@/constants/templates-batch-b';
+import { BATCH_C_TEMPLATES } from '@/constants/templates-batch-c';
+import { BATCH_D_TEMPLATES } from '@/constants/templates-batch-d';
+import { VIDEO_BATCH_A_TEMPLATES } from '@/constants/templates-video-a';
+import { VIDEO_BATCH_B_TEMPLATES } from '@/constants/templates-video-b';
+import { VIDEO_BATCH_C_TEMPLATES } from '@/constants/templates-video-c';
+import { VIDEO_BATCH_D_TEMPLATES } from '@/constants/templates-video-d';
+import { VIDEO_4ACT_TEMPLATES } from '@/constants/templates-video-4act';
+import { VIDEO_5ACT_TEMPLATES } from '@/constants/templates-video-5act';
+
+export { TEMPLATE_CATEGORIES };
 
 export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
   {
     id: 'llm-transformer-explainer',
     title: 'LLM Transformer 工作原理解说',
     description: '4 幕完整科普分镜：从分词嵌入、自注意力关联、多层特征演化到流式逐字生成。',
+    prompt:
+      '用 4 幕编辑部架构图风格动画完整拆解 LLM Transformer 工作原理：第 1 幕展示中文句子分词为 Token 与向量嵌入；第 2 幕展示 Self-Attention 连线与 Q×Kᵀ 权重热力图；第 3 幕展示多层 Transformer Block 残差演化；第 4 幕展示 Softmax 词表概率柱状图与流式逐字输出。',
+    category: 'tech',
     mode: 'video',
     aspectRatio: '16:9',
     background: 'dark-grid',
@@ -321,6 +338,9 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
     id: 'vector-logo-reveal',
     title: '矢量几何 Logo 描边入场',
     description: '极简几何描边动画 + 轨道粒子 + 品牌文字阶梯浮现，适合网站首屏与片头。',
+    prompt:
+      '设计一个深海蓝黑背景的极简科技风六边形 Logo 描边入场动画：外圈虚线轨道粒子匀速旋转，六边形蓝青渐变描边绘制完成后，内部白色波浪线平滑绘入，下方品牌大字带字距收紧动效优雅浮现。',
+    category: 'brand',
     mode: 'svg',
     aspectRatio: '16:9',
     background: 'dark-grid',
@@ -392,6 +412,9 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
     id: 'data-growth-dashboard',
     title: '数据新闻动态增长仪表盘',
     description: '错峰生长柱状图 + 折线趋势描边 + 实时呼吸信号灯，适合数据故事与汇报插图。',
+    prompt:
+      '绘制一张深色数据新闻风格的月度增长趋势仪表盘：6 根青色至暖橙渐变柱状图按月错峰向上生长，上方叠加明黄色折线平滑描边绘制，右上角配 +284.6% 同比增幅 KPI 卡片与暖橙呼吸脉冲信号灯。',
+    category: 'data',
     mode: 'svg',
     aspectRatio: '16:9',
     background: 'dark-grid',
@@ -475,6 +498,9 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
     id: 'saas-launch-demo',
     title: 'SaaS 产品功能发布演示',
     description: '3 幕光标交互演示：界面点击高亮、自动化工作流连线点亮与发布收尾卡片。',
+    prompt:
+      '制作 3 幕 SaaS 产品功能发布演示动画：第 1 幕展示仿真浏览器窗口与白色光标移动点击「立即生成」按钮触发波纹与成功提示条；第 2 幕展示分镜编排→SVG 关键帧→WebM & GIF 三节点流水线依次点亮；第 3 幕展示多端格式悬浮胶囊收尾卡片。',
+    category: 'product',
     mode: 'video',
     aspectRatio: '16:9',
     background: 'dark-grid',
@@ -623,6 +649,9 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
     id: 'chalkboard-prism-optics',
     title: '黑板科普：光的折射与三棱镜色散',
     description: '3 幕黑板手绘风物理科普：白光入射、三棱镜色散光谱与波长规律总结。',
+    prompt:
+      '用 3 幕墨绿黑板手绘风动画讲解光的折射与三棱镜色散：第 1 幕粉笔描边画出三棱镜与复合白光斜射入玻璃界面；第 2 幕白光穿过三棱镜后依次射出红橙黄绿紫光谱并标注波长；第 3 幕总结斯涅尔定律公式与波长越短偏折越大的核心规律。',
+    category: 'edu',
     mode: 'video',
     aspectRatio: '16:9',
     background: 'midnight',
@@ -734,6 +763,9 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
     id: 'ai-thinking-loader',
     title: 'AI 思考状态微交互加载器',
     description: '高帧率同心环脉冲与轨道节点，适合网页/App 作为轻量级 UI 加载组件导出。',
+    prompt:
+      '生成一个 1:1 方形霓虹赛博风 AI 思考状态加载动画：深紫黑径向背景中，青色外环顺时针旋转、品红内环逆向旋转并各带发光轨道节点，中心 AI 核心圆呼吸脉动，底部配等宽字体状态提示。',
+    category: 'loader',
     mode: 'svg',
     aspectRatio: '1:1',
     background: 'dark-grid',
@@ -789,4 +821,16 @@ export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
       },
     ],
   },
+  ...EXTRA_SHOWCASE_TEMPLATES,
+  ...MORE_SHOWCASE_TEMPLATES,
+  ...BATCH_A_TEMPLATES,
+  ...BATCH_B_TEMPLATES,
+  ...BATCH_C_TEMPLATES,
+  ...BATCH_D_TEMPLATES,
+  ...VIDEO_BATCH_A_TEMPLATES,
+  ...VIDEO_BATCH_B_TEMPLATES,
+  ...VIDEO_BATCH_C_TEMPLATES,
+  ...VIDEO_BATCH_D_TEMPLATES,
+  ...VIDEO_4ACT_TEMPLATES,
+  ...VIDEO_5ACT_TEMPLATES,
 ];

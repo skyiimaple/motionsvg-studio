@@ -64,6 +64,24 @@ export const STYLE_PRESETS: IStylePreset[] = [
     promptGuide:
       'Combine deep space backdrop with neon magenta and cyan glowing strokes, pulsing radar rings, and sleek futuristic typography.',
   },
+  {
+    id: 'marker-sketch',
+    name: '马克笔简图',
+    badge: 'Sketch',
+    description: '暖米色纸张质感搭配粗墨线手绘与橙蓝荧光高亮，适合白板讲解与科普图解。',
+    palette: ['#faf6ee', '#f97316', '#0284c7', '#1c1917'],
+    promptGuide:
+      'Render on warm cream paper (#faf6ee) with hand-drawn ink-black outlines (#1c1917), energetic warm orange (#f97316) and blue (#0284c7) marker highlights, and sequential stroke-dashoffset drawing.',
+  },
+  {
+    id: 'keynote-kinetic',
+    name: 'Keynote 大字快闪',
+    badge: 'Keynote',
+    description: '极简黑曜石底配巨型动态排版、暖橙高亮扫过与节奏缩放，适合发布会与开场片头。',
+    palette: ['#090a0f', '#f97316', '#facc15', '#f8fafc'],
+    promptGuide:
+      'Use an obsidian dark canvas (#090a0f), oversized high-contrast kinetic typography with crisp scale/slide keyframes, warm orange (#f97316) accent bars, and punchy minimalist composition.',
+  },
 ];
 
 export const getStylePresetById = (id: StylePresetIdType): IStylePreset => {
