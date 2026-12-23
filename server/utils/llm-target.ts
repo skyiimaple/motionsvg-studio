@@ -1,13 +1,15 @@
-export type LlmProviderServerType = 'openai' | 'anthropic' | 'gemini' | 'custom';
+export type BuiltinLlmProviderServerType =
+  'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
 
-export interface ILlmRuntimeSecrets {
-  openaiApiKey: string;
-  openaiBaseUrl: string;
-  anthropicApiKey: string;
-  anthropicBaseUrl: string;
-  geminiApiKey: string;
-  geminiBaseUrl: string;
+export type LlmProviderServerType = BuiltinLlmProviderServerType | 'custom' | (string & {});
+
+export interface IProviderSecret {
+  apiKey: string;
+  baseUrl: string;
+  defaultBaseUrl: string;
 }
+
+export type ILlmRuntimeSecrets = Record<BuiltinLlmProviderServerType, IProviderSecret>;
 
 export interface IResolvedLlmTarget {
   apiKey: string;
@@ -15,58 +17,48 @@ export interface IResolvedLlmTarget {
   clientSuppliedUrl: boolean;
 }
 
-export const DEFAULT_OPENAI_BASE = 'https://api.openai.com/v1';
-export const DEFAULT_ANTHROPIC_BASE = 'https://api.anthropic.com';
-export const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+export const DEFAULT_PROVIDER_BASE_URLS: Record<BuiltinLlmProviderServerType, string> = {
+  openai: 'https://api.openai.com/v1',
+  anthropic: 'https://api.anthropic.com',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta',
+  kimi: 'https://api.moonshot.cn/v1',
+  glm: 'https://open.bigmodel.cn/api/paas/v4',
+  deepseek: 'https://api.deepseek.com/v1',
+  qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+};
+
+export const BUILTIN_PROVIDERS = Object.keys(
+  DEFAULT_PROVIDER_BASE_URLS,
+) as BuiltinLlmProviderServerType[];
 
 export const normalizeBaseUrl = (value: string): string => value.trim().replace(/\/+$/, '');
 
-const readServerBaseUrl = (
+export const isBuiltinProvider = (
   provider: LlmProviderServerType,
-  secrets: ILlmRuntimeSecrets,
-): string => {
-  if (provider === 'anthropic') {
-    return normalizeBaseUrl(secrets.anthropicBaseUrl || DEFAULT_ANTHROPIC_BASE);
-  }
-  if (provider === 'gemini') {
-    return normalizeBaseUrl(secrets.geminiBaseUrl || DEFAULT_GEMINI_BASE);
-  }
-  return normalizeBaseUrl(secrets.openaiBaseUrl || DEFAULT_OPENAI_BASE);
+): provider is BuiltinLlmProviderServerType => {
+  return provider in DEFAULT_PROVIDER_BASE_URLS;
 };
 
-const readServerApiKey = (provider: LlmProviderServerType, secrets: ILlmRuntimeSecrets): string => {
-  if (provider === 'anthropic') {
-    return secrets.anthropicApiKey.trim();
-  }
-  if (provider === 'gemini') {
-    return secrets.geminiApiKey.trim();
-  }
-  if (provider === 'openai') {
-    return secrets.openaiApiKey.trim();
-  }
-  return '';
+const readServerBaseUrl = (
+  provider: BuiltinLlmProviderServerType,
+  secrets: ILlmRuntimeSecrets,
+): string => {
+  const spec = secrets[provider];
+  return normalizeBaseUrl(
+    spec.baseUrl || spec.defaultBaseUrl || DEFAULT_PROVIDER_BASE_URLS[provider],
+  );
 };
 
 const isTrustedProviderUrl = (
-  provider: LlmProviderServerType,
+  provider: BuiltinLlmProviderServerType,
   candidate: string,
   secrets: ILlmRuntimeSecrets,
 ): boolean => {
   const normalized = normalizeBaseUrl(candidate);
-  const serverBase = readServerBaseUrl(provider, secrets);
-  if (normalized === serverBase) {
-    return true;
-  }
-  if (provider === 'openai' && normalized === DEFAULT_OPENAI_BASE) {
-    return true;
-  }
-  if (provider === 'anthropic' && normalized === DEFAULT_ANTHROPIC_BASE) {
-    return true;
-  }
-  if (provider === 'gemini' && normalized === DEFAULT_GEMINI_BASE) {
-    return true;
-  }
-  return false;
+  return (
+    normalized === readServerBaseUrl(provider, secrets) ||
+    normalized === DEFAULT_PROVIDER_BASE_URLS[provider]
+  );
 };
 
 export const resolveLlmTarget = (
@@ -77,9 +69,8 @@ export const resolveLlmTarget = (
 ): IResolvedLlmTarget => {
   const trimmedKey = (clientKey ?? '').trim();
   const trimmedBase = normalizeBaseUrl(clientBaseUrl ?? '');
-  const serverBase = readServerBaseUrl(provider, secrets);
 
-  if (provider === 'custom') {
+  if (!isBuiltinProvider(provider)) {
     if (!trimmedKey) {
       throw new Error('自定义接口需要填写你自己的 API Key。');
     }
@@ -93,23 +84,28 @@ export const resolveLlmTarget = (
     };
   }
 
-  if (trimmedKey) {
-    const baseUrl = trimmedBase || serverBase;
+  const serverKey = secrets[provider].apiKey.trim();
+  const serverBase = readServerBaseUrl(provider, secrets);
+
+  // .env / server keys take priority, and must never be sent to a client-chosen URL.
+  if (serverKey) {
     return {
-      apiKey: trimmedKey,
-      baseUrl,
-      clientSuppliedUrl: Boolean(trimmedBase) && !isTrustedProviderUrl(provider, baseUrl, secrets),
+      apiKey: serverKey,
+      baseUrl: serverBase,
+      clientSuppliedUrl: false,
     };
   }
 
-  const serverKey = readServerApiKey(provider, secrets);
-  if (!serverKey) {
-    throw new Error(`Missing API key for provider "${provider}".`);
+  if (!trimmedKey) {
+    throw new Error(
+      `Missing API key for provider "${provider}". 请在 .env 中配置或于模型设置中填写。`,
+    );
   }
 
+  const baseUrl = trimmedBase || serverBase;
   return {
-    apiKey: serverKey,
-    baseUrl: serverBase,
-    clientSuppliedUrl: false,
+    apiKey: trimmedKey,
+    baseUrl,
+    clientSuppliedUrl: Boolean(trimmedBase) && !isTrustedProviderUrl(provider, baseUrl, secrets),
   };
 };

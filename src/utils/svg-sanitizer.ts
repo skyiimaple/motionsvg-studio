@@ -41,6 +41,36 @@ const extractSvgSlice = (raw: string): string => {
   return match ? match[0] : raw.trim();
 };
 
+const BLOCKED_TAGS_PATTERN = Array.from(BLOCKED_TAGS).join('|');
+
+const sanitizeSvgMarkupFallback = (candidate: string): string => {
+  let cleaned = candidate
+    .replace(new RegExp(`<(${BLOCKED_TAGS_PATTERN})\\b[^>]*>[\\s\\S]*?<\\/\\1>`, 'gi'), '')
+    .replace(new RegExp(`<(${BLOCKED_TAGS_PATTERN})\\b[^>]*\\/?>`, 'gi'), '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(
+      /\s+(?:xlink:)?(?:href|src)\s*=\s*(?:"\s*(?:javascript:|data:text\/html)[^"]*"|'\s*(?:javascript:|data:text\/html)[^']*')/gi,
+      '',
+    );
+
+  if (!/<svg\b/i.test(cleaned)) {
+    return FALLBACK_SVG;
+  }
+
+  cleaned = cleaned.replace(/<svg\b([^>]*)>/i, (fullMatch, attrs: string) => {
+    let nextAttrs = attrs;
+    if (!/\bxmlns\s*=/i.test(nextAttrs)) {
+      nextAttrs += ` xmlns="${SVG_NS}"`;
+    }
+    if (!/\bviewBox\s*=/i.test(nextAttrs)) {
+      nextAttrs += ` viewBox="${DEFAULT_VIEW_BOX}"`;
+    }
+    return nextAttrs === attrs ? fullMatch : `<svg${nextAttrs}>`;
+  });
+
+  return cleaned;
+};
+
 export const sanitizeSvgMarkup = (raw: string): string => {
   const candidate = extractSvgSlice(raw);
   if (!candidate) {
@@ -48,7 +78,7 @@ export const sanitizeSvgMarkup = (raw: string): string => {
   }
 
   if (typeof DOMParser === 'undefined') {
-    return candidate.replace(/<script[\s\S]*?<\/script>/gi, '');
+    return sanitizeSvgMarkupFallback(candidate);
   }
 
   const parser = new DOMParser();

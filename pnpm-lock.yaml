@@ -21,8 +21,8 @@ importers:
         specifier: ^3.0.1
         version: 3.0.4(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3))
       vork-ui:
-        specifier: ^1.0.0
-        version: 1.0.0(vue@3.5.47(typescript@5.9.3))
+        specifier: ^1.1.0
+        version: 1.1.0(vue@3.5.47(typescript@5.9.3))
     devDependencies:
       '@eslint/js':
         specifier: ^9.22.0
@@ -3735,8 +3735,8 @@ packages:
       yaml:
         optional: true
 
-  vork-ui@1.0.0:
-    resolution: {integrity: sha512-guNSqukQSlPSxqnASNbxQWpXX8O1knPx9u6g4f/WkH6Bzd7Td40Rorr7SHv4dV7d9/UmQSxwRcdWyzapp1hHIA==}
+  vork-ui@1.1.0:
+    resolution: {integrity: sha512-FV5Qx8ewsehwhBWg8P9FKxsUKytWendph1GDYi7cJWQLDfq32Td/kZ6Y4QBj448DR0S74LJmaL2g76PEYEfQDg==}
     peerDependencies:
       vue: '>=3.5.0'
 
@@ -7824,7 +7824,7 @@ snapshots:
       terser: 5.51.4
       yaml: 2.9.1
 
-  vork-ui@1.0.0(vue@3.5.47(typescript@5.9.3)):
+  vork-ui@1.1.0(vue@3.5.47(typescript@5.9.3)):
     dependencies:
       vue: 3.5.47(typescript@5.9.3)
 

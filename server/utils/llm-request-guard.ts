@@ -1,18 +1,10 @@
 import { createError, getRequestHeader, getRequestIP, readRawBody, type H3Event } from 'h3';
 import type { ILlmServerMessage, ILlmServerRequestBody } from './llm-provider';
-import type { LlmProviderServerType } from './llm-target';
 
 export const LLM_MAX_BODY_BYTES = 256 * 1024;
 export const LLM_GENERATE_RATE_LIMIT = 30;
 export const LLM_TEST_RATE_LIMIT = 10;
 export const LLM_RATE_WINDOW_MS = 60_000;
-
-const ALLOWED_PROVIDERS = new Set<LlmProviderServerType>([
-  'openai',
-  'anthropic',
-  'gemini',
-  'custom',
-]);
 const rateBuckets = new Map<string, number[]>();
 
 const pruneRateBuckets = (now: number): void => {
@@ -100,13 +92,8 @@ const assertBoundedString = (value: unknown, field: string, maxLength: number): 
 };
 
 export const sanitizeLlmRequestBody = (body: ILlmServerRequestBody): ILlmServerRequestBody => {
-  const provider = body.provider ?? 'openai';
-  if (!ALLOWED_PROVIDERS.has(provider)) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Unsupported LLM provider.',
-    });
-  }
+  const provider =
+    assertBoundedString(body.provider ?? 'openai', 'provider', 64).trim() || 'openai';
 
   const messages = Array.isArray(body.messages) ? body.messages : [];
   if (messages.length > 24) {

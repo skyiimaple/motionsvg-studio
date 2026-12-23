@@ -331,6 +331,17 @@ const resolveExportResolution = (
   };
 };
 
+export const computeFrameWaitMs = (
+  frameIndex: number,
+  frameIntervalMs: number,
+  startTimeMs: number,
+  nowMs: number,
+): number => {
+  const targetElapsedMs = (frameIndex + 1) * frameIntervalMs;
+  const actualElapsedMs = nowMs - startTimeMs;
+  return Math.max(0, Math.round(targetElapsedMs - actualElapsedMs));
+};
+
 const pickWebmMimeType = (): string => {
   const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   for (const mime of candidates) {
@@ -416,9 +427,16 @@ export const exportProjectMedia = async (
 
     for (let sIdx = 0; sIdx < scenes.length; sIdx += 1) {
       const scene = scenes[sIdx];
+      if (recorder && sIdx > 0 && recorder.state === 'recording') {
+        recorder.pause();
+      }
       iframe.srcdoc = buildStageSrcdoc(scene.svgMarkup, project.background);
       await waitForStageReady(iframe);
+      if (recorder && recorder.state === 'paused') {
+        recorder.resume();
+      }
 
+      const sceneWallStartMs = performance.now();
       const sceneFrames = Math.max(1, Math.ceil(scene.durationMs / frameIntervalMs));
       for (let f = 0; f < sceneFrames; f += 1) {
         if (signal?.aborted) {
@@ -449,7 +467,13 @@ export const exportProjectMedia = async (
             repeat: 0,
           });
         } else {
-          await new Promise((resolve) => window.setTimeout(resolve, frameIntervalMs));
+          const waitMs = computeFrameWaitMs(
+            f,
+            frameIntervalMs,
+            sceneWallStartMs,
+            performance.now(),
+          );
+          await new Promise((resolve) => window.setTimeout(resolve, waitMs));
         }
 
         processedFrames += 1;

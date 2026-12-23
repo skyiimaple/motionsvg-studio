@@ -1,19 +1,20 @@
 <template>
   <VTopbar>
     <template #left>
-      <NuxtLink to="/" class="brand-link">
+      <NuxtLink to="/" class="brand-link" @click="projectStore.enterLanding()">
         <BrandLogoMark />
         <span class="brand-name">MotionSVG</span>
         <VBadge tone="accent">Studio</VBadge>
       </NuxtLink>
 
-      <div class="project-title-wrap">
+      <div v-if="showWorkspaceControls" class="project-title-wrap">
         <VInput v-model="titleDraft" size="sm" placeholder="输入项目名称" @blur="handleTitleBlur" />
       </div>
     </template>
 
     <template #center>
       <VSegmented
+        v-if="showWorkspaceControls"
         :model-value="projectStore.project.mode"
         :options="modeOptions"
         size="sm"
@@ -23,9 +24,23 @@
 
     <template #right>
       <nav class="studio-header__right" aria-label="主导航">
-        <NuxtLink to="/" class="nav-link" :class="{ 'nav-link--active': route.path === '/' }">
+        <button
+          type="button"
+          class="nav-link"
+          :class="{ 'nav-link--active': isLandingActive }"
+          @click="handleOpenLanding"
+        >
+          <VIcon name="plus" :size="15" />
+          <span>新建创作</span>
+        </button>
+        <button
+          type="button"
+          class="nav-link"
+          :class="{ 'nav-link--active': isWorkspaceActive }"
+          @click="handleOpenWorkspace"
+        >
           工作台
-        </NuxtLink>
+        </button>
         <NuxtLink
           to="/gallery"
           class="nav-link"
@@ -47,6 +62,7 @@
         </VButton>
 
         <VButton
+          v-if="showWorkspaceControls"
           size="sm"
           variant="primary"
           icon="download"
@@ -60,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, navigateTo } from '#imports';
 import { NuxtLink } from '#components';
 import {
@@ -89,6 +105,18 @@ const llmStore = useLlmStore();
 
 const titleDraft = ref<string>(projectStore.project.title);
 
+const isLandingActive = computed<boolean>(() => {
+  return route.path === '/' && projectStore.workspaceView === 'landing';
+});
+
+const isWorkspaceActive = computed<boolean>(() => {
+  return route.path === '/' && projectStore.workspaceView === 'workspace';
+});
+
+const showWorkspaceControls = computed<boolean>(() => {
+  return isWorkspaceActive.value;
+});
+
 const modeOptions: VSegmentedOption[] = [
   { label: '单 SVG 动效', value: 'svg', icon: 'wand-sparkles' },
   { label: '多场景解说视频', value: 'video', icon: 'layers' },
@@ -108,6 +136,20 @@ const handleTitleBlur = (): void => {
 const handleModeChange = (value: SegmentedValue): void => {
   const mode: ProjectModeType = value === 'video' ? 'video' : 'svg';
   projectStore.switchMode(mode);
+  if (route.path !== '/') {
+    void navigateTo('/');
+  }
+};
+
+const handleOpenLanding = (): void => {
+  projectStore.enterLanding();
+  if (route.path !== '/') {
+    void navigateTo('/');
+  }
+};
+
+const handleOpenWorkspace = (): void => {
+  projectStore.enterWorkspace();
   if (route.path !== '/') {
     void navigateTo('/');
   }

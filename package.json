@@ -23,15 +23,15 @@
     "start": "HOST=0.0.0.0 PORT=3000 node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "lint": "eslint src server",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\"",
-    "test": "node --experimental-strip-types --test server/utils/*.test.ts"
+    "test": "node scripts/run-tests.mjs",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\""
   },
   "dependencies": {
     "@pinia/nuxt": "^0.10.1",
     "gifenc": "^1.0.3",
     "nuxt": "^3.16.2",
     "pinia": "^3.0.1",
-    "vork-ui": "^1.0.0"
+    "vork-ui": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

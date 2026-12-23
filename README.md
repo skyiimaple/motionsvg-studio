@@ -101,4 +101,4 @@ pnpm start
 - 所有 AI 生成或用户上传的 SVG 均通过 `src/utils/svg-sanitizer.ts` 进行清洗，移除 `<script>`、`<iframe>`、`<object>`、`<embed>`、`<foreignObject>`、`<link>`、`on*` 事件属性与 `javascript:` URI，并在 `<iframe sandbox="allow-scripts">` 中隔离预览。
 - 前端页面填写的 API Key 仅存储在内存状态中，不落盘到 `localStorage` / `sessionStorage`。
 - `POST /api/llm/generate` 与 `POST /api/llm/test` 会限制请求体大小和调用频率。客户端自带的 Base URL 必须是公网 HTTPS，服务端会解析 DNS 并拒绝回环、内网、链路本地和云 metadata 地址，同时拒绝跟随重定向。
-- 服务端环境变量中的 OpenAI / Anthropic / Gemini 密钥只会发往对应的官方或 `*_BASE_URL` 配置地址。自定义接口必须使用调用方自己的 API Key，不会回退到 `OPENAI_API_KEY`。
+- 服务端环境变量中的内置供应商密钥只会发往对应的官方或 `*_BASE_URL` 配置地址。自定义接口必须使用调用方自己的 API Key，不会回退到任何服务端密钥。

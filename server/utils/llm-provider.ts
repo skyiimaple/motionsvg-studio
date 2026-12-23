@@ -1,8 +1,13 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createError } from 'h3';
 import { useRuntimeConfig } from '#imports';
 import { postSafeLlmJson } from './llm-safe-fetch';
 import {
+  BUILTIN_PROVIDERS,
+  DEFAULT_PROVIDER_BASE_URLS,
   resolveLlmTarget,
+  type BuiltinLlmProviderServerType,
   type ILlmRuntimeSecrets,
   type LlmProviderServerType,
 } from './llm-target';
@@ -30,31 +35,127 @@ export interface ILlmServerNormalizedResponse {
   };
 }
 
-export interface IConfiguredProvidersStatus {
-  openai: boolean;
-  anthropic: boolean;
-  gemini: boolean;
+export type IConfiguredProvidersStatus = Record<BuiltinLlmProviderServerType, boolean>;
+
+interface IProviderEnvSpec {
+  apiKeyEnv: string;
+  baseUrlEnv: string;
+  configKey: string;
+  configBaseUrlKey: string;
 }
 
+const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> = {
+  openai: {
+    apiKeyEnv: 'OPENAI_API_KEY',
+    baseUrlEnv: 'OPENAI_BASE_URL',
+    configKey: 'openaiApiKey',
+    configBaseUrlKey: 'openaiBaseUrl',
+  },
+  anthropic: {
+    apiKeyEnv: 'ANTHROPIC_API_KEY',
+    baseUrlEnv: 'ANTHROPIC_BASE_URL',
+    configKey: 'anthropicApiKey',
+    configBaseUrlKey: 'anthropicBaseUrl',
+  },
+  gemini: {
+    apiKeyEnv: 'GEMINI_API_KEY',
+    baseUrlEnv: 'GEMINI_BASE_URL',
+    configKey: 'geminiApiKey',
+    configBaseUrlKey: 'geminiBaseUrl',
+  },
+  kimi: {
+    apiKeyEnv: 'KIMI_API_KEY',
+    baseUrlEnv: 'KIMI_BASE_URL',
+    configKey: 'kimiApiKey',
+    configBaseUrlKey: 'kimiBaseUrl',
+  },
+  glm: {
+    apiKeyEnv: 'GLM_API_KEY',
+    baseUrlEnv: 'GLM_BASE_URL',
+    configKey: 'glmApiKey',
+    configBaseUrlKey: 'glmBaseUrl',
+  },
+  deepseek: {
+    apiKeyEnv: 'DEEPSEEK_API_KEY',
+    baseUrlEnv: 'DEEPSEEK_BASE_URL',
+    configKey: 'deepseekApiKey',
+    configBaseUrlKey: 'deepseekBaseUrl',
+  },
+  qwen: {
+    apiKeyEnv: 'QWEN_API_KEY',
+    baseUrlEnv: 'QWEN_BASE_URL',
+    configKey: 'qwenApiKey',
+    configBaseUrlKey: 'qwenBaseUrl',
+  },
+};
+
+const parseDotEnvFile = (): Record<string, string> => {
+  const envPath = join(process.cwd(), '.env');
+  if (!existsSync(envPath)) {
+    return {};
+  }
+  try {
+    const raw = readFileSync(envPath, 'utf8');
+    const result: Record<string, string> = {};
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) {
+        continue;
+      }
+      const eqIndex = trimmed.indexOf('=');
+      if (eqIndex <= 0) {
+        continue;
+      }
+      const key = trimmed.slice(0, eqIndex).trim();
+      let value = trimmed.slice(eqIndex + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1).trim();
+      }
+      if (key) {
+        result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+};
+
+const readServerEnvValue = (envName: string, configKey: string): string => {
+  const dotEnv = parseDotEnvFile();
+  if (dotEnv[envName]) {
+    return dotEnv[envName];
+  }
+  const procVal = (process.env[envName] ?? '').trim();
+  if (procVal) {
+    return procVal;
+  }
+  const config = useRuntimeConfig() as Record<string, unknown>;
+  return String(config[configKey] ?? '').trim();
+};
+
 const readRuntimeSecrets = (): ILlmRuntimeSecrets => {
-  const config = useRuntimeConfig();
-  return {
-    openaiApiKey: String(config.openaiApiKey ?? ''),
-    openaiBaseUrl: String(config.openaiBaseUrl ?? ''),
-    anthropicApiKey: String(config.anthropicApiKey ?? ''),
-    anthropicBaseUrl: String(config.anthropicBaseUrl ?? ''),
-    geminiApiKey: String(config.geminiApiKey ?? ''),
-    geminiBaseUrl: String(config.geminiBaseUrl ?? ''),
-  };
+  const secrets = {} as ILlmRuntimeSecrets;
+  for (const provider of BUILTIN_PROVIDERS) {
+    const spec = PROVIDER_ENV_MAP[provider];
+    secrets[provider] = {
+      apiKey: readServerEnvValue(spec.apiKeyEnv, spec.configKey),
+      baseUrl: readServerEnvValue(spec.baseUrlEnv, spec.configBaseUrlKey),
+      defaultBaseUrl: DEFAULT_PROVIDER_BASE_URLS[provider],
+    };
+  }
+  return secrets;
 };
 
 export const getConfiguredProviders = (): IConfiguredProvidersStatus => {
   const secrets = readRuntimeSecrets();
-  return {
-    openai: Boolean(secrets.openaiApiKey.trim()),
-    anthropic: Boolean(secrets.anthropicApiKey.trim()),
-    gemini: Boolean(secrets.geminiApiKey.trim()),
-  };
+  const entries = BUILTIN_PROVIDERS.map((provider) => {
+    return [provider, Boolean(secrets[provider].apiKey.trim())] as const;
+  });
+  return Object.fromEntries(entries) as IConfiguredProvidersStatus;
 };
 
 const asRecord = (value: unknown): Record<string, unknown> => {
@@ -103,7 +204,7 @@ const callOpenAiCompatible = async (
   if (response.status < 200 || response.status >= 300) {
     throw createError({
       statusCode: response.status,
-      statusMessage: readErrorMessage(data, `OpenAI API error (${response.status})`),
+      statusMessage: readErrorMessage(data, `OpenAI-compatible API error (${response.status})`),
     });
   }
 
@@ -114,7 +215,7 @@ const callOpenAiCompatible = async (
   if (!content) {
     throw createError({
       statusCode: 502,
-      statusMessage: 'OpenAI API returned empty content.',
+      statusMessage: 'Model API returned empty content.',
     });
   }
 

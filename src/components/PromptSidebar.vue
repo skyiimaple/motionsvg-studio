@@ -5,61 +5,6 @@
     </template>
 
     <div v-if="activeTab === 'ai'" class="sidebar-panel">
-      <section class="preset-section">
-        <div class="section-head">
-          <span class="section-title">视觉风格预设</span>
-          <span class="section-meta">{{ activePresetName }}</span>
-        </div>
-        <div class="preset-grid">
-          <VTag
-            v-for="preset in STYLE_PRESETS"
-            :key="preset.id"
-            clickable
-            :selected="projectStore.project.stylePreset === preset.id"
-            @click="projectStore.setStylePreset(preset.id)"
-          >
-            {{ preset.name }}
-          </VTag>
-        </div>
-      </section>
-
-      <section v-if="projectStore.project.mode === 'svg'" class="upload-section">
-        <input
-          ref="fileInputRef"
-          type="file"
-          accept=".svg,image/svg+xml"
-          class="hidden-file-input"
-          @change="handleSvgFileSelected"
-        />
-        <VButton
-          v-if="!projectStore.uploadedSvg"
-          size="sm"
-          variant="outline"
-          icon="upload"
-          block
-          @click="triggerFilePicker"
-        >
-          上传静态 SVG 让 AI 加动效
-        </VButton>
-        <div v-else class="uploaded-badge">
-          <span>已附加静态 SVG 素材</span>
-          <VButton size="sm" variant="ghost" @click="projectStore.setUploadedSvg(null)">
-            清除
-          </VButton>
-        </div>
-      </section>
-
-      <section v-else class="video-gen-options">
-        <div class="scene-count-field">
-          <span class="field-caption">目标分镜数</span>
-          <VSelect v-model="targetSceneCount" size="sm" :options="sceneCountOptions" />
-        </div>
-        <VCheckbox
-          v-model="refineActiveSceneOnly"
-          :label="`仅微调当前第 ${projectStore.activeSceneIndex + 1} 幕`"
-        />
-      </section>
-
       <section ref="chatHistoryRef" class="chat-history" aria-label="创作对话记录">
         <VAiBubble
           v-for="msg in projectStore.project.chatHistory"
@@ -103,7 +48,7 @@
         <VTextarea
           v-model="codeDraft"
           mono
-          :rows="12"
+          :rows="14"
           @update:model-value="scheduleDebouncedApply"
         />
       </div>
@@ -132,15 +77,58 @@
 
     <template v-if="activeTab === 'ai'" #footer>
       <div class="prompt-composer">
-        <div class="quick-prompts-wrap">
+        <div v-if="showQuickPrompts" class="quick-prompts-wrap">
           <VAiPrompts :items="quickPromptItems" layout="wrap" @select="handleQuickPromptSelect" />
+        </div>
+
+        <div class="composer-compact-bar">
+          <div class="compact-select">
+            <VSelect
+              :model-value="projectStore.project.stylePreset"
+              :options="styleOptions"
+              size="sm"
+              @update:model-value="handleStyleChange"
+            />
+          </div>
+
+          <template v-if="projectStore.project.mode === 'svg'">
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept=".svg,image/svg+xml"
+              class="hidden-file-input"
+              @change="handleSvgFileSelected"
+            />
+            <VButton
+              v-if="!projectStore.uploadedSvg"
+              size="sm"
+              variant="outline"
+              icon="upload"
+              @click="triggerFilePicker"
+            >
+              上传 SVG
+            </VButton>
+            <VButton v-else size="sm" variant="ghost" @click="projectStore.setUploadedSvg(null)">
+              清除 SVG
+            </VButton>
+          </template>
+
+          <template v-else>
+            <div class="compact-select compact-select--sm">
+              <VSelect v-model="targetSceneCount" size="sm" :options="sceneCountOptions" />
+            </div>
+            <VCheckbox
+              v-model="refineActiveSceneOnly"
+              :label="`仅改第 ${projectStore.activeSceneIndex + 1} 幕`"
+            />
+          </template>
         </div>
 
         <VAiComposer
           v-model="promptText"
           :placeholder="composerPlaceholder"
           :streaming="projectStore.isGenerating"
-          :rows="2"
+          :rows="4"
           send-label="生成动效"
           @submit="handleSubmitPrompt"
         >
@@ -166,14 +154,14 @@ import {
   VSelect,
   VSidebar,
   VTabs,
-  VTag,
   VTextarea,
+  type SelectValue,
   type VAiPromptItem,
   type VSelectOption,
   type VTabItem,
 } from 'vork-ui';
-import type { ISceneItem, ISvgLayerInfo } from '@/types/animation';
-import { STYLE_PRESETS, getStylePresetById } from '@/constants/style-presets';
+import type { ISceneItem, ISvgLayerInfo, StylePresetIdType } from '@/types/animation';
+import { STYLE_PRESETS } from '@/constants/style-presets';
 import { useToast } from '@/composables/use-toast';
 import { useProjectStore } from '@/store/project-store';
 import { copyToClipboard } from '@/utils/export-engine';
@@ -208,14 +196,19 @@ const sidebarTabs: VTabItem[] = [
   { label: '代码 / 图层', value: 'code', icon: 'code-xml' },
 ];
 
+const styleOptions: VSelectOption[] = STYLE_PRESETS.map((preset) => ({
+  label: preset.name,
+  value: preset.id,
+}));
+
 const sceneCountOptions: VSelectOption[] = [
   { label: '3 幕', value: 3 },
   { label: '4 幕', value: 4 },
   { label: '5 幕', value: 5 },
 ];
 
-const activePresetName = computed<string>(() => {
-  return getStylePresetById(projectStore.project.stylePreset).name;
+const showQuickPrompts = computed<boolean>(() => {
+  return projectStore.project.chatHistory.length <= 1;
 });
 
 const quickPromptItems = computed<VAiPromptItem[]>(() => {
@@ -240,11 +233,11 @@ const quickPromptItems = computed<VAiPromptItem[]>(() => {
 
 const composerPlaceholder = computed<string>(() => {
   if (projectStore.project.mode === 'svg') {
-    return '描述你想生成的 SVG 动画，或上传静态 SVG 后说明希望如何动起来...';
+    return '描述你想生成的 SVG 动画，或继续微调当前画面、节奏与配色...';
   }
   return refineActiveSceneOnly.value
     ? `描述如何修改当前第 ${projectStore.activeSceneIndex + 1} 幕的画面与动画...`
-    : '输入解说主题，AI 将自动生成多幕分镜脚本、矢量动画与同步字幕...';
+    : '输入解说主题或修改指令，AI 将生成/更新多幕分镜脚本、矢量动画与同步字幕...';
 });
 
 const svgLayers = computed<ISvgLayerInfo[]>(() => {
@@ -268,6 +261,10 @@ const scrollChatToBottom = async (): Promise<void> => {
 watch([() => projectStore.project.chatHistory.length, () => projectStore.isGenerating], () => {
   void scrollChatToBottom();
 });
+
+const handleStyleChange = (value: SelectValue): void => {
+  projectStore.setStylePreset(String(value) as StylePresetIdType);
+};
 
 const triggerFilePicker = (): void => {
   fileInputRef.value?.click();
@@ -366,11 +363,6 @@ onUnmounted(() => {
   gap: $space-3;
 }
 
-.preset-section,
-.upload-section {
-  flex-shrink: 0;
-}
-
 .section-head {
   @include flex-between;
   margin-bottom: $space-2;
@@ -387,50 +379,8 @@ onUnmounted(() => {
   color: $color-accent-primary-hover;
 }
 
-.preset-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  max-height: 5.2rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  @include custom-scrollbar;
-}
-
 .hidden-file-input {
   display: none;
-}
-
-.uploaded-badge {
-  @include flex-between;
-  padding: $space-1 $space-3;
-  border-radius: $radius-md;
-  background: $color-success-soft;
-  border: 1px solid $color-success;
-  color: $color-success;
-  font-size: $text-xs;
-}
-
-.video-gen-options {
-  flex-shrink: 0;
-  @include flex-between;
-  gap: $space-2;
-  padding: $space-2 $space-3;
-  border-radius: $radius-md;
-  background: $color-bg-card;
-  border: 1px solid $color-border-subtle;
-}
-
-.scene-count-field {
-  display: inline-flex;
-  align-items: center;
-  gap: $space-2;
-}
-
-.field-caption {
-  font-size: $text-xs;
-  color: $color-text-secondary;
-  white-space: nowrap;
 }
 
 .chat-history {
@@ -449,6 +399,21 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: $space-2;
+}
+
+.composer-compact-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.compact-select {
+  width: 9.5rem;
+
+  &--sm {
+    width: 5.5rem;
+  }
 }
 
 .quick-prompts-wrap {

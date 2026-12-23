@@ -29,6 +29,14 @@ export default defineNuxtConfig({
     anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com',
     geminiApiKey: process.env.GEMINI_API_KEY ?? '',
     geminiBaseUrl: process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+    kimiApiKey: process.env.KIMI_API_KEY ?? '',
+    kimiBaseUrl: process.env.KIMI_BASE_URL ?? 'https://api.moonshot.cn/v1',
+    glmApiKey: process.env.GLM_API_KEY ?? '',
+    glmBaseUrl: process.env.GLM_BASE_URL ?? 'https://open.bigmodel.cn/api/paas/v4',
+    deepseekApiKey: process.env.DEEPSEEK_API_KEY ?? '',
+    deepseekBaseUrl: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1',
+    qwenApiKey: process.env.QWEN_API_KEY ?? '',
+    qwenBaseUrl: process.env.QWEN_BASE_URL ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   },
   vite: {
     css: {

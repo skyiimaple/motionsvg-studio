@@ -1,4 +1,7 @@
-export type LlmProviderType = 'openai' | 'anthropic' | 'gemini' | 'custom';
+export type BuiltinLlmProviderType =
+  'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
+
+export type LlmProviderType = BuiltinLlmProviderType | 'custom' | (string & {});
 
 export interface ILlmSettings {
   provider: LlmProviderType;
@@ -7,11 +10,7 @@ export interface ILlmSettings {
   useDemoFallback: boolean;
 }
 
-export interface ILlmServerStatus {
-  openai: boolean;
-  anthropic: boolean;
-  gemini: boolean;
-}
+export type ILlmServerStatus = Record<BuiltinLlmProviderType, boolean>;
 
 export interface ILlmMessage {
   role: 'user' | 'assistant';
@@ -39,12 +38,4 @@ export interface ILlmGenerateResponse {
 export interface ILlmTestResponse {
   ok: boolean;
   message: string;
-}
-
-export interface IProviderPreset {
-  id: LlmProviderType;
-  label: string;
-  defaultBaseUrl: string;
-  defaultModel: string;
-  models: string[];
 }
