@@ -2,11 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createError } from 'h3';
 import { useRuntimeConfig } from '#imports';
-
-export type BuiltinLlmProviderServerType =
-  'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
-
-export type LlmProviderServerType = BuiltinLlmProviderServerType | 'custom' | (string & {});
+import { postSafeLlmJson } from './llm-safe-fetch';
+import {
+  BUILTIN_PROVIDERS,
+  DEFAULT_PROVIDER_BASE_URLS,
+  resolveLlmTarget,
+  type BuiltinLlmProviderServerType,
+  type ILlmRuntimeSecrets,
+  type LlmProviderServerType,
+} from './llm-target';
 
 export interface ILlmServerMessage {
   role: 'user' | 'assistant';
@@ -38,7 +42,6 @@ interface IProviderEnvSpec {
   baseUrlEnv: string;
   configKey: string;
   configBaseUrlKey: string;
-  defaultBaseUrl: string;
 }
 
 const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> = {
@@ -47,56 +50,43 @@ const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> =
     baseUrlEnv: 'OPENAI_BASE_URL',
     configKey: 'openaiApiKey',
     configBaseUrlKey: 'openaiBaseUrl',
-    defaultBaseUrl: 'https://api.openai.com/v1',
   },
   anthropic: {
     apiKeyEnv: 'ANTHROPIC_API_KEY',
     baseUrlEnv: 'ANTHROPIC_BASE_URL',
     configKey: 'anthropicApiKey',
     configBaseUrlKey: 'anthropicBaseUrl',
-    defaultBaseUrl: 'https://api.anthropic.com',
   },
   gemini: {
     apiKeyEnv: 'GEMINI_API_KEY',
     baseUrlEnv: 'GEMINI_BASE_URL',
     configKey: 'geminiApiKey',
     configBaseUrlKey: 'geminiBaseUrl',
-    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
   },
   kimi: {
     apiKeyEnv: 'KIMI_API_KEY',
     baseUrlEnv: 'KIMI_BASE_URL',
     configKey: 'kimiApiKey',
     configBaseUrlKey: 'kimiBaseUrl',
-    defaultBaseUrl: 'https://api.moonshot.cn/v1',
   },
   glm: {
     apiKeyEnv: 'GLM_API_KEY',
     baseUrlEnv: 'GLM_BASE_URL',
     configKey: 'glmApiKey',
     configBaseUrlKey: 'glmBaseUrl',
-    defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
   },
   deepseek: {
     apiKeyEnv: 'DEEPSEEK_API_KEY',
     baseUrlEnv: 'DEEPSEEK_BASE_URL',
     configKey: 'deepseekApiKey',
     configBaseUrlKey: 'deepseekBaseUrl',
-    defaultBaseUrl: 'https://api.deepseek.com/v1',
   },
   qwen: {
     apiKeyEnv: 'QWEN_API_KEY',
     baseUrlEnv: 'QWEN_BASE_URL',
     configKey: 'qwenApiKey',
     configBaseUrlKey: 'qwenBaseUrl',
-    defaultBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   },
-};
-
-const isBuiltinProvider = (
-  provider: LlmProviderServerType,
-): provider is BuiltinLlmProviderServerType => {
-  return provider in PROVIDER_ENV_MAP;
 };
 
 const parseDotEnvFile = (): Record<string, string> => {
@@ -147,40 +137,38 @@ const readServerEnvValue = (envName: string, configKey: string): string => {
   return String(config[configKey] ?? '').trim();
 };
 
+const readRuntimeSecrets = (): ILlmRuntimeSecrets => {
+  const secrets = {} as ILlmRuntimeSecrets;
+  for (const provider of BUILTIN_PROVIDERS) {
+    const spec = PROVIDER_ENV_MAP[provider];
+    secrets[provider] = {
+      apiKey: readServerEnvValue(spec.apiKeyEnv, spec.configKey),
+      baseUrl: readServerEnvValue(spec.baseUrlEnv, spec.configBaseUrlKey),
+      defaultBaseUrl: DEFAULT_PROVIDER_BASE_URLS[provider],
+    };
+  }
+  return secrets;
+};
+
 export const getConfiguredProviders = (): IConfiguredProvidersStatus => {
-  const entries = (Object.keys(PROVIDER_ENV_MAP) as BuiltinLlmProviderServerType[]).map(
-    (provider) => {
-      const spec = PROVIDER_ENV_MAP[provider];
-      const hasKey = Boolean(readServerEnvValue(spec.apiKeyEnv, spec.configKey));
-      return [provider, hasKey] as const;
-    },
-  );
+  const secrets = readRuntimeSecrets();
+  const entries = BUILTIN_PROVIDERS.map((provider) => {
+    return [provider, Boolean(secrets[provider].apiKey.trim())] as const;
+  });
   return Object.fromEntries(entries) as IConfiguredProvidersStatus;
 };
 
-const resolveApiKey = (provider: LlmProviderServerType, clientKey?: string): string => {
-  // 优先读取 .env / 服务端环境变量中的密钥，未配置时再回退到前端传入的临时密钥
-  if (isBuiltinProvider(provider)) {
-    const spec = PROVIDER_ENV_MAP[provider];
-    const envKey = readServerEnvValue(spec.apiKeyEnv, spec.configKey);
-    if (envKey) {
-      return envKey;
-    }
+const asRecord = (value: unknown): Record<string, unknown> => {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
   }
-  return (clientKey ?? '').trim();
+  return {};
 };
 
-const resolveBaseUrl = (provider: LlmProviderServerType, customBase?: string): string => {
-  const cleaned = (customBase ?? '').trim().replace(/\/+$/, '');
-  if (isBuiltinProvider(provider)) {
-    const spec = PROVIDER_ENV_MAP[provider];
-    const envBase = readServerEnvValue(spec.baseUrlEnv, spec.configBaseUrlKey).replace(/\/+$/, '');
-    if (cleaned && cleaned !== spec.defaultBaseUrl) {
-      return cleaned;
-    }
-    return envBase || cleaned || spec.defaultBaseUrl;
-  }
-  return cleaned || PROVIDER_ENV_MAP.openai.defaultBaseUrl;
+const readErrorMessage = (data: unknown, fallback: string): string => {
+  const record = asRecord(data);
+  const error = asRecord(record.error);
+  return typeof error.message === 'string' && error.message.trim() ? error.message : fallback;
 };
 
 const callOpenAiCompatible = async (
@@ -190,6 +178,7 @@ const callOpenAiCompatible = async (
   systemPrompt: string,
   messages: ILlmServerMessage[],
   temperature: number,
+  clientSuppliedUrl: boolean,
 ): Promise<ILlmServerNormalizedResponse> => {
   const endpoint = baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`;
   const payloadMessages = [
@@ -197,33 +186,32 @@ const callOpenAiCompatible = async (
     ...messages.map((item) => ({ role: item.role, content: item.content })),
   ];
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
+  const response = await postSafeLlmJson(
+    endpoint,
+    {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
+    {
       model,
       messages: payloadMessages,
       temperature,
-    }),
-  });
+    },
+    clientSuppliedUrl,
+  );
 
-  const data = (await response.json()) as {
-    error?: { message?: string };
-    choices?: Array<{ message?: { content?: string } }>;
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
-  };
-
-  if (!response.ok) {
+  const data = asRecord(response.data);
+  if (response.status < 200 || response.status >= 300) {
     throw createError({
       statusCode: response.status,
-      statusMessage: data.error?.message || `OpenAI-compatible API error (${response.status})`,
+      statusMessage: readErrorMessage(data, `OpenAI-compatible API error (${response.status})`),
     });
   }
 
-  const content = data.choices?.[0]?.message?.content ?? '';
+  const choices = Array.isArray(data.choices) ? data.choices : [];
+  const firstChoice = asRecord(choices[0]);
+  const message = asRecord(firstChoice.message);
+  const content = typeof message.content === 'string' ? message.content : '';
   if (!content) {
     throw createError({
       statusCode: 502,
@@ -231,11 +219,13 @@ const callOpenAiCompatible = async (
     });
   }
 
+  const usage = asRecord(data.usage);
   return {
     content,
     usage: {
-      inputTokens: data.usage?.prompt_tokens,
-      outputTokens: data.usage?.completion_tokens,
+      inputTokens: typeof usage.prompt_tokens === 'number' ? usage.prompt_tokens : undefined,
+      outputTokens:
+        typeof usage.completion_tokens === 'number' ? usage.completion_tokens : undefined,
     },
   };
 };
@@ -247,41 +237,40 @@ const callAnthropic = async (
   systemPrompt: string,
   messages: ILlmServerMessage[],
   temperature: number,
+  clientSuppliedUrl: boolean,
 ): Promise<ILlmServerNormalizedResponse> => {
   const endpoint = baseUrl.endsWith('/v1/messages') ? baseUrl : `${baseUrl}/v1/messages`;
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
+  const response = await postSafeLlmJson(
+    endpoint,
+    {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',
     },
-    body: JSON.stringify({
+    {
       model,
       max_tokens: 4096,
       temperature,
       system: systemPrompt,
       messages: messages.map((item) => ({ role: item.role, content: item.content })),
-    }),
-  });
+    },
+    clientSuppliedUrl,
+  );
 
-  const data = (await response.json()) as {
-    error?: { message?: string };
-    content?: Array<{ type?: string; text?: string }>;
-    usage?: { input_tokens?: number; output_tokens?: number };
-  };
-
-  if (!response.ok) {
+  const data = asRecord(response.data);
+  if (response.status < 200 || response.status >= 300) {
     throw createError({
       statusCode: response.status,
-      statusMessage: data.error?.message || `Anthropic API error (${response.status})`,
+      statusMessage: readErrorMessage(data, `Anthropic API error (${response.status})`),
     });
   }
 
-  const content = (data.content ?? [])
+  const blocks = Array.isArray(data.content) ? data.content : [];
+  const content = blocks
+    .map((block) => asRecord(block))
     .filter((block) => block.type === 'text' && typeof block.text === 'string')
-    .map((block) => block.text ?? '')
+    .map((block) => String(block.text ?? ''))
     .join('\n')
     .trim();
 
@@ -292,11 +281,12 @@ const callAnthropic = async (
     });
   }
 
+  const usage = asRecord(data.usage);
   return {
     content,
     usage: {
-      inputTokens: data.usage?.input_tokens,
-      outputTokens: data.usage?.output_tokens,
+      inputTokens: typeof usage.input_tokens === 'number' ? usage.input_tokens : undefined,
+      outputTokens: typeof usage.output_tokens === 'number' ? usage.output_tokens : undefined,
     },
   };
 };
@@ -308,6 +298,7 @@ const callGemini = async (
   systemPrompt: string,
   messages: ILlmServerMessage[],
   temperature: number,
+  clientSuppliedUrl: boolean,
 ): Promise<ILlmServerNormalizedResponse> => {
   const safeModel = encodeURIComponent(model);
   const endpoint = `${baseUrl}/models/${safeModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -330,37 +321,30 @@ const callGemini = async (
     };
   }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
+  const response = await postSafeLlmJson(
+    endpoint,
+    {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(body),
-  });
+    body,
+    clientSuppliedUrl,
+  );
 
-  const data = (await response.json()) as {
-    error?: { message?: string };
-    candidates?: Array<{
-      content?: {
-        parts?: Array<{ text?: string }>;
-      };
-    }>;
-    usageMetadata?: {
-      promptTokenCount?: number;
-      candidatesTokenCount?: number;
-    };
-  };
-
-  if (!response.ok) {
+  const data = asRecord(response.data);
+  if (response.status < 200 || response.status >= 300) {
     throw createError({
       statusCode: response.status,
-      statusMessage: data.error?.message || `Gemini API error (${response.status})`,
+      statusMessage: readErrorMessage(data, `Gemini API error (${response.status})`),
     });
   }
 
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  const candidates = Array.isArray(data.candidates) ? data.candidates : [];
+  const firstCandidate = asRecord(candidates[0]);
+  const candidateContent = asRecord(firstCandidate.content);
+  const parts = Array.isArray(candidateContent.parts) ? candidateContent.parts : [];
   const content = parts
-    .map((part) => part.text ?? '')
+    .map((part) => asRecord(part).text)
+    .filter((text): text is string => typeof text === 'string')
     .join('\n')
     .trim();
 
@@ -371,11 +355,13 @@ const callGemini = async (
     });
   }
 
+  const usage = asRecord(data.usageMetadata);
   return {
     content,
     usage: {
-      inputTokens: data.usageMetadata?.promptTokenCount,
-      outputTokens: data.usageMetadata?.candidatesTokenCount,
+      inputTokens: typeof usage.promptTokenCount === 'number' ? usage.promptTokenCount : undefined,
+      outputTokens:
+        typeof usage.candidatesTokenCount === 'number' ? usage.candidatesTokenCount : undefined,
     },
   };
 };
@@ -392,24 +378,49 @@ export const dispatchLlmRequest = async (
     });
   }
 
-  const apiKey = resolveApiKey(provider, body.apiKey);
-  if (!apiKey) {
+  let target;
+  try {
+    target = resolveLlmTarget(provider, body.apiKey, body.baseUrl, readRuntimeSecrets());
+  } catch (error) {
     throw createError({
       statusCode: 400,
-      statusMessage: `Missing API key for provider "${provider}". 请在 .env 中配置或于模型设置中填写。`,
+      statusMessage: error instanceof Error ? error.message : 'Invalid LLM credentials.',
     });
   }
 
-  const baseUrl = resolveBaseUrl(provider, body.baseUrl);
   const systemPrompt = body.systemPrompt ?? '';
   const messages = Array.isArray(body.messages) ? body.messages : [];
   const temperature = typeof body.temperature === 'number' ? body.temperature : 0.4;
 
   if (provider === 'anthropic') {
-    return callAnthropic(baseUrl, apiKey, model, systemPrompt, messages, temperature);
+    return callAnthropic(
+      target.baseUrl,
+      target.apiKey,
+      model,
+      systemPrompt,
+      messages,
+      temperature,
+      target.clientSuppliedUrl,
+    );
   }
   if (provider === 'gemini') {
-    return callGemini(baseUrl, apiKey, model, systemPrompt, messages, temperature);
+    return callGemini(
+      target.baseUrl,
+      target.apiKey,
+      model,
+      systemPrompt,
+      messages,
+      temperature,
+      target.clientSuppliedUrl,
+    );
   }
-  return callOpenAiCompatible(baseUrl, apiKey, model, systemPrompt, messages, temperature);
+  return callOpenAiCompatible(
+    target.baseUrl,
+    target.apiKey,
+    model,
+    systemPrompt,
+    messages,
+    temperature,
+    target.clientSuppliedUrl,
+  );
 };
