@@ -1,110 +1,268 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { ILlmServerStatus, ILlmSettings, IProviderPreset, LlmProviderType } from '@/types/llm';
+import {
+  cloneAiProviderConfigs,
+  isAiManagedModelEnabled,
+  isAiProviderEnabled,
+  type VAiProviderConfig,
+} from 'vork-ui';
+import type {
+  BuiltinLlmProviderType,
+  ILlmServerStatus,
+  ILlmSettings,
+  LlmProviderType,
+} from '@/types/llm';
 import { fetchServerLlmStatus } from '@/api/llm-client';
 
-const SETTINGS_STORAGE_KEY = 'motionsvg_llm_settings_v1';
+const SETTINGS_STORAGE_KEY = 'motionsvg_llm_settings_v2';
 
-export const PROVIDER_PRESETS: IProviderPreset[] = [
+export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
   {
     id: 'openai',
-    label: 'OpenAI',
-    defaultBaseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-4o',
-    models: ['gpt-4o', 'gpt-4.1', 'o4-mini'],
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'gpt-4o', label: 'GPT-4o', enabled: true, tags: ['推荐'] },
+      { id: 'gpt-4.1', label: 'GPT-4.1', enabled: true },
+      { id: 'o4-mini', label: 'o4-mini', enabled: true, tags: ['推理'] },
+    ],
   },
   {
     id: 'anthropic',
-    label: 'Claude (Anthropic)',
-    defaultBaseUrl: 'https://api.anthropic.com',
-    defaultModel: 'claude-sonnet-4-20250514',
-    models: ['claude-sonnet-4-20250514', 'claude-3-7-sonnet-20250219', 'claude-3-5-haiku-20241022'],
+    name: 'Claude (Anthropic)',
+    baseUrl: 'https://api.anthropic.com',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4', enabled: true, tags: ['推荐'] },
+      { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet', enabled: true },
+      { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku', enabled: true, tags: ['快速'] },
+    ],
   },
   {
     id: 'gemini',
-    label: 'Gemini (Google)',
-    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-2.5-flash',
-    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+    name: 'Gemini (Google)',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', enabled: true, tags: ['推荐'] },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', enabled: true },
+      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', enabled: true },
+    ],
   },
   {
-    id: 'custom',
-    label: '自定义 OpenAI 兼容',
-    defaultBaseUrl: 'https://api.deepseek.com/v1',
-    defaultModel: 'deepseek-chat',
-    models: ['deepseek-chat', 'qwen-plus', 'llama-3.3-70b-instruct'],
+    id: 'kimi',
+    name: 'Kimi (Moonshot)',
+    baseUrl: 'https://api.moonshot.cn/v1',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'kimi-k2-0711-preview', label: 'Kimi K2', enabled: true, tags: ['推荐'] },
+      { id: 'moonshot-v1-auto', label: 'Moonshot v1 Auto', enabled: true },
+      { id: 'moonshot-v1-32k', label: 'Moonshot v1 32K', enabled: true },
+    ],
+  },
+  {
+    id: 'glm',
+    name: 'GLM (智谱清言)',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'glm-4.5', label: 'GLM-4.5', enabled: true, tags: ['推荐'] },
+      { id: 'glm-4-plus', label: 'GLM-4-Plus', enabled: true },
+      { id: 'glm-4-flash', label: 'GLM-4-Flash', enabled: true, tags: ['快速'] },
+    ],
+  },
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'deepseek-chat', label: 'DeepSeek Chat', enabled: true, tags: ['推荐'] },
+      { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner', enabled: true, tags: ['推理'] },
+    ],
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen (通义千问)',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    apiKey: '',
+    enabled: true,
+    models: [
+      { id: 'qwen-plus', label: 'Qwen Plus', enabled: true, tags: ['推荐'] },
+      { id: 'qwen-max', label: 'Qwen Max', enabled: true },
+      { id: 'qwen-turbo', label: 'Qwen Turbo', enabled: true, tags: ['快速'] },
+    ],
   },
 ];
 
-const DEFAULT_SETTINGS: ILlmSettings = {
-  provider: 'openai',
-  model: 'gpt-4o',
-  baseUrl: 'https://api.openai.com/v1',
-  useDemoFallback: true,
+interface IPersistedLlmPayload {
+  providers: VAiProviderConfig[];
+  activeProviderId: string | null;
+  activeModelByProvider: Record<string, string>;
+  useDemoFallback: boolean;
+}
+
+const DEFAULT_SERVER_STATUS: ILlmServerStatus = {
+  openai: false,
+  anthropic: false,
+  gemini: false,
+  kimi: false,
+  glm: false,
+  deepseek: false,
+  qwen: false,
 };
 
-const loadNonSensitiveSettings = (): ILlmSettings => {
+const stripApiKeys = (list: readonly VAiProviderConfig[]): VAiProviderConfig[] => {
+  return cloneAiProviderConfigs(list).map((provider) => ({
+    ...provider,
+    apiKey: '',
+  }));
+};
+
+const mergeWithDefaultProviders = (saved: readonly VAiProviderConfig[]): VAiProviderConfig[] => {
+  const merged = stripApiKeys(saved);
+  const existingIds = new Set(merged.map((item) => item.id));
+  for (const preset of DEFAULT_PROVIDERS) {
+    if (!existingIds.has(preset.id)) {
+      merged.push(cloneAiProviderConfigs([preset])[0]);
+    }
+  }
+  return merged;
+};
+
+const resolveDefaultModelId = (provider: VAiProviderConfig | undefined): string => {
+  if (!provider) {
+    return 'gpt-4o';
+  }
+  const enabledModel = provider.models.find((item) => isAiManagedModelEnabled(item));
+  return enabledModel?.id ?? provider.models[0]?.id ?? '';
+};
+
+const loadInitialState = (): IPersistedLlmPayload => {
+  const fallback: IPersistedLlmPayload = {
+    providers: cloneAiProviderConfigs(DEFAULT_PROVIDERS),
+    activeProviderId: DEFAULT_PROVIDERS[0].id,
+    activeModelByProvider: {},
+    useDemoFallback: true,
+  };
   if (!import.meta.client) {
-    return { ...DEFAULT_SETTINGS };
+    return fallback;
   }
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) {
-      return { ...DEFAULT_SETTINGS };
+      return fallback;
     }
-    const parsed = JSON.parse(raw) as Partial<ILlmSettings>;
+    const parsed = JSON.parse(raw) as Partial<IPersistedLlmPayload>;
+    const providers =
+      Array.isArray(parsed.providers) && parsed.providers.length > 0
+        ? mergeWithDefaultProviders(parsed.providers)
+        : fallback.providers;
+    const activeProviderId =
+      typeof parsed.activeProviderId === 'string' &&
+      providers.some((item) => item.id === parsed.activeProviderId)
+        ? parsed.activeProviderId
+        : (providers[0]?.id ?? null);
     return {
-      provider: parsed.provider ?? DEFAULT_SETTINGS.provider,
-      model: parsed.model ?? DEFAULT_SETTINGS.model,
-      baseUrl: parsed.baseUrl ?? DEFAULT_SETTINGS.baseUrl,
-      useDemoFallback:
-        typeof parsed.useDemoFallback === 'boolean'
-          ? parsed.useDemoFallback
-          : DEFAULT_SETTINGS.useDemoFallback,
+      providers,
+      activeProviderId,
+      activeModelByProvider:
+        parsed.activeModelByProvider && typeof parsed.activeModelByProvider === 'object'
+          ? { ...parsed.activeModelByProvider }
+          : {},
+      useDemoFallback: typeof parsed.useDemoFallback === 'boolean' ? parsed.useDemoFallback : true,
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return fallback;
   }
 };
 
 export const useLlmStore = defineStore('llm', () => {
-  const settings = ref<ILlmSettings>(loadNonSensitiveSettings());
-  // Security rule: keep API keys strictly in memory; never persist to localStorage
-  const sessionApiKey = ref<string>('');
-  const serverStatus = ref<ILlmServerStatus>({
-    openai: false,
-    anthropic: false,
-    gemini: false,
-  });
+  const initial = loadInitialState();
+
+  // Security rule: keep API keys strictly in memory; never persist apiKey to localStorage
+  const providers = ref<VAiProviderConfig[]>(initial.providers);
+  const activeProviderId = ref<string | null>(initial.activeProviderId);
+  const activeModelByProvider = ref<Record<string, string>>(initial.activeModelByProvider);
+  const useDemoFallback = ref<boolean>(initial.useDemoFallback);
+  const serverStatus = ref<ILlmServerStatus>({ ...DEFAULT_SERVER_STATUS });
   const isSettingsOpen = ref<boolean>(false);
 
   const persistSettings = (): void => {
     if (!import.meta.client) {
       return;
     }
-    const safePayload: ILlmSettings = {
-      provider: settings.value.provider,
-      model: settings.value.model,
-      baseUrl: settings.value.baseUrl,
-      useDemoFallback: settings.value.useDemoFallback,
+    const safePayload: IPersistedLlmPayload = {
+      providers: stripApiKeys(providers.value),
+      activeProviderId: activeProviderId.value,
+      activeModelByProvider: { ...activeModelByProvider.value },
+      useDemoFallback: useDemoFallback.value,
     };
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(safePayload));
   };
 
-  const hasServerEnvKey = computed<boolean>(() => {
-    const p = settings.value.provider;
-    if (p === 'openai') return serverStatus.value.openai;
-    if (p === 'anthropic') return serverStatus.value.anthropic;
-    if (p === 'gemini') return serverStatus.value.gemini;
+  const activeProvider = computed<VAiProviderConfig>(() => {
+    const found = providers.value.find((item) => item.id === activeProviderId.value);
+    if (found) {
+      return found;
+    }
+    const firstEnabled = providers.value.find((item) => isAiProviderEnabled(item));
+    return firstEnabled ?? providers.value[0] ?? DEFAULT_PROVIDERS[0];
+  });
+
+  const activeModelId = computed<string>(() => {
+    const provider = activeProvider.value;
+    const savedModelId = activeModelByProvider.value[provider.id];
+    if (
+      savedModelId &&
+      provider.models.some((item) => item.id === savedModelId && isAiManagedModelEnabled(item))
+    ) {
+      return savedModelId;
+    }
+    return resolveDefaultModelId(provider);
+  });
+
+  const settings = computed<ILlmSettings>(() => {
+    const provider = activeProvider.value;
+    return {
+      provider: provider.id as LlmProviderType,
+      model: activeModelId.value,
+      baseUrl: (provider.baseUrl ?? '').trim(),
+      useDemoFallback: useDemoFallback.value,
+    };
+  });
+
+  const sessionApiKey = computed<string>(() => {
+    return (activeProvider.value.apiKey ?? '').trim();
+  });
+
+  const isProviderServerConfigured = (providerId: string): boolean => {
+    if (providerId in serverStatus.value) {
+      return serverStatus.value[providerId as BuiltinLlmProviderType];
+    }
     return false;
+  };
+
+  const hasServerEnvKey = computed<boolean>(() => {
+    return isProviderServerConfigured(activeProvider.value.id);
   });
 
   const hasActiveCredentials = computed<boolean>(() => {
-    return sessionApiKey.value.trim().length > 0 || hasServerEnvKey.value;
+    if (!isAiProviderEnabled(activeProvider.value)) {
+      return false;
+    }
+    return hasServerEnvKey.value || sessionApiKey.value.length > 0;
   });
 
   const isDemoModeActive = computed<boolean>(() => {
-    return !hasActiveCredentials.value && settings.value.useDemoFallback;
+    return !hasActiveCredentials.value && useDemoFallback.value;
   });
 
   const loadServerStatus = async (): Promise<void> => {
@@ -112,37 +270,35 @@ export const useLlmStore = defineStore('llm', () => {
       return;
     }
     try {
-      serverStatus.value = await fetchServerLlmStatus();
+      const status = await fetchServerLlmStatus();
+      serverStatus.value = {
+        ...DEFAULT_SERVER_STATUS,
+        ...status,
+      };
     } catch {
       // Keep default false flags if offline
     }
   };
 
-  const setProvider = (provider: LlmProviderType): void => {
-    const preset = PROVIDER_PRESETS.find((item) => item.id === provider) ?? PROVIDER_PRESETS[0];
-    settings.value = {
-      ...settings.value,
-      provider,
-      model: preset.defaultModel,
-      baseUrl: preset.defaultBaseUrl,
-    };
+  const applySettingsDraft = (
+    nextProviders: readonly VAiProviderConfig[],
+    nextActiveProviderId: string | null,
+    nextActiveModelByProvider: Record<string, string>,
+    nextUseDemoFallback: boolean,
+  ): void => {
+    providers.value = cloneAiProviderConfigs(nextProviders);
+    activeProviderId.value =
+      nextActiveProviderId && providers.value.some((item) => item.id === nextActiveProviderId)
+        ? nextActiveProviderId
+        : (providers.value[0]?.id ?? null);
+    activeModelByProvider.value = { ...nextActiveModelByProvider };
+    useDemoFallback.value = nextUseDemoFallback;
     persistSettings();
-  };
-
-  const updateSettings = (patch: Partial<ILlmSettings>): void => {
-    settings.value = {
-      ...settings.value,
-      ...patch,
-    };
-    persistSettings();
-  };
-
-  const setSessionApiKey = (key: string): void => {
-    sessionApiKey.value = key;
   };
 
   const openSettingsModal = (): void => {
     isSettingsOpen.value = true;
+    void loadServerStatus();
   };
 
   const closeSettingsModal = (): void => {
@@ -150,6 +306,12 @@ export const useLlmStore = defineStore('llm', () => {
   };
 
   return {
+    providers,
+    activeProviderId,
+    activeModelByProvider,
+    activeProvider,
+    activeModelId,
+    useDemoFallback,
     settings,
     sessionApiKey,
     serverStatus,
@@ -157,10 +319,9 @@ export const useLlmStore = defineStore('llm', () => {
     hasServerEnvKey,
     hasActiveCredentials,
     isDemoModeActive,
+    isProviderServerConfigured,
     loadServerStatus,
-    setProvider,
-    updateSettings,
-    setSessionApiKey,
+    applySettingsDraft,
     openSettingsModal,
     closeSettingsModal,
   };

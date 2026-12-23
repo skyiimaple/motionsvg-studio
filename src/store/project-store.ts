@@ -16,6 +16,7 @@ import { requestLlmGeneration } from '@/api/llm-client';
 import { useLlmStore } from '@/store/llm-store';
 import { generateDemoMultiScenes, generateDemoSingleSvg } from '@/utils/demo-generator';
 import {
+  buildConversationMessages,
   buildMultiSceneSystemPrompt,
   buildSingleSvgSystemPrompt,
   parseMultiSceneResponse,
@@ -81,6 +82,7 @@ export interface IGeneratePromptOptions {
 
 export const useProjectStore = defineStore('project', () => {
   const project = ref<IAnimationProject>(loadInitialProject());
+  const workspaceView = ref<'landing' | 'workspace'>('landing');
   const activeSceneIndex = ref<number>(0);
   const isGenerating = ref<boolean>(false);
   const uploadedSvg = ref<string | null>(null);
@@ -115,11 +117,20 @@ export const useProjectStore = defineStore('project', () => {
     return visibleScenes.value.reduce((sum, scene) => sum + scene.durationMs, 0);
   });
 
+  const enterWorkspace = (): void => {
+    workspaceView.value = 'workspace';
+  };
+
+  const enterLanding = (): void => {
+    workspaceView.value = 'landing';
+  };
+
   const loadTemplate = (templateId: string): void => {
     const found = SHOWCASE_TEMPLATES.find((tpl) => tpl.id === templateId) ?? SHOWCASE_TEMPLATES[0];
     project.value = createProjectFromTemplate(found);
     activeSceneIndex.value = 0;
     uploadedSvg.value = null;
+    workspaceView.value = 'workspace';
     persistProject();
   };
 
@@ -257,6 +268,8 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     const llmStore = useLlmStore();
+    workspaceView.value = 'workspace';
+    const priorChatHistory = project.value.chatHistory.slice();
     appendChatMessage({ role: 'user', content: trimmedPrompt });
     isGenerating.value = true;
 
@@ -287,12 +300,10 @@ export const useProjectStore = defineStore('project', () => {
             baseUrl: llmStore.settings.baseUrl,
             apiKey: llmStore.sessionApiKey,
             systemPrompt,
-            messages: [
-              {
-                role: 'user',
-                content: `${userContent}\n\n[CURRENT_SVG]\n${activeScene.value.svgMarkup}`,
-              },
-            ],
+            messages: buildConversationMessages(
+              priorChatHistory,
+              `${userContent}\n\n[CURRENT_SVG]\n${activeScene.value.svgMarkup}`,
+            ),
             temperature: 0.45,
           });
           nextSvg = parseSingleSvgResponse(response.content);
@@ -343,12 +354,10 @@ export const useProjectStore = defineStore('project', () => {
             baseUrl: llmStore.settings.baseUrl,
             apiKey: llmStore.sessionApiKey,
             systemPrompt,
-            messages: [
-              {
-                role: 'user',
-                content: `修改指令：${trimmedPrompt}\n当前分镜标题：${current.title}\n当前字幕：${current.subtitle}\n当前 SVG：\n${current.svgMarkup}`,
-              },
-            ],
+            messages: buildConversationMessages(
+              priorChatHistory,
+              `修改指令：${trimmedPrompt}\n当前分镜标题：${current.title}\n当前字幕：${current.subtitle}\n当前 SVG：\n${current.svgMarkup}`,
+            ),
             temperature: 0.4,
           });
           updatedScene = parseSingleSceneJsonResponse(
@@ -400,7 +409,7 @@ export const useProjectStore = defineStore('project', () => {
           baseUrl: llmStore.settings.baseUrl,
           apiKey: llmStore.sessionApiKey,
           systemPrompt,
-          messages: [{ role: 'user', content: trimmedPrompt }],
+          messages: buildConversationMessages(priorChatHistory, trimmedPrompt),
           temperature: 0.5,
         });
         const parsed = parseMultiSceneResponse(
@@ -448,6 +457,7 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     project,
+    workspaceView,
     activeSceneIndex,
     visibleScenes,
     activeScene,
@@ -455,6 +465,8 @@ export const useProjectStore = defineStore('project', () => {
     isGenerating,
     uploadedSvg,
     isExportModalOpen,
+    enterWorkspace,
+    enterLanding,
     loadTemplate,
     setProjectTitle,
     switchMode,

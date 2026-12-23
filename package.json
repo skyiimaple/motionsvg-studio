@@ -23,6 +23,7 @@
     "start": "HOST=0.0.0.0 PORT=3000 node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "lint": "eslint src server",
+    "test": "node scripts/run-tests.mjs",
     "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"server/**/*.ts\""
   },
   "dependencies": {
@@ -30,7 +31,7 @@
     "gifenc": "^1.0.3",
     "nuxt": "^3.16.2",
     "pinia": "^3.0.1",
-    "vork-ui": "^1.0.0"
+    "vork-ui": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

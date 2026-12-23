@@ -1,7 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createError } from 'h3';
 import { useRuntimeConfig } from '#imports';
 
-export type LlmProviderServerType = 'openai' | 'anthropic' | 'gemini' | 'custom';
+export type BuiltinLlmProviderServerType =
+  'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
+
+export type LlmProviderServerType = BuiltinLlmProviderServerType | 'custom' | (string & {});
 
 export interface ILlmServerMessage {
   role: 'user' | 'assistant';
@@ -26,56 +31,156 @@ export interface ILlmServerNormalizedResponse {
   };
 }
 
-export interface IConfiguredProvidersStatus {
-  openai: boolean;
-  anthropic: boolean;
-  gemini: boolean;
+export type IConfiguredProvidersStatus = Record<BuiltinLlmProviderServerType, boolean>;
+
+interface IProviderEnvSpec {
+  apiKeyEnv: string;
+  baseUrlEnv: string;
+  configKey: string;
+  configBaseUrlKey: string;
+  defaultBaseUrl: string;
 }
 
-const DEFAULT_OPENAI_BASE = 'https://api.openai.com/v1';
-const DEFAULT_ANTHROPIC_BASE = 'https://api.anthropic.com';
-const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> = {
+  openai: {
+    apiKeyEnv: 'OPENAI_API_KEY',
+    baseUrlEnv: 'OPENAI_BASE_URL',
+    configKey: 'openaiApiKey',
+    configBaseUrlKey: 'openaiBaseUrl',
+    defaultBaseUrl: 'https://api.openai.com/v1',
+  },
+  anthropic: {
+    apiKeyEnv: 'ANTHROPIC_API_KEY',
+    baseUrlEnv: 'ANTHROPIC_BASE_URL',
+    configKey: 'anthropicApiKey',
+    configBaseUrlKey: 'anthropicBaseUrl',
+    defaultBaseUrl: 'https://api.anthropic.com',
+  },
+  gemini: {
+    apiKeyEnv: 'GEMINI_API_KEY',
+    baseUrlEnv: 'GEMINI_BASE_URL',
+    configKey: 'geminiApiKey',
+    configBaseUrlKey: 'geminiBaseUrl',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+  },
+  kimi: {
+    apiKeyEnv: 'KIMI_API_KEY',
+    baseUrlEnv: 'KIMI_BASE_URL',
+    configKey: 'kimiApiKey',
+    configBaseUrlKey: 'kimiBaseUrl',
+    defaultBaseUrl: 'https://api.moonshot.cn/v1',
+  },
+  glm: {
+    apiKeyEnv: 'GLM_API_KEY',
+    baseUrlEnv: 'GLM_BASE_URL',
+    configKey: 'glmApiKey',
+    configBaseUrlKey: 'glmBaseUrl',
+    defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+  },
+  deepseek: {
+    apiKeyEnv: 'DEEPSEEK_API_KEY',
+    baseUrlEnv: 'DEEPSEEK_BASE_URL',
+    configKey: 'deepseekApiKey',
+    configBaseUrlKey: 'deepseekBaseUrl',
+    defaultBaseUrl: 'https://api.deepseek.com/v1',
+  },
+  qwen: {
+    apiKeyEnv: 'QWEN_API_KEY',
+    baseUrlEnv: 'QWEN_BASE_URL',
+    configKey: 'qwenApiKey',
+    configBaseUrlKey: 'qwenBaseUrl',
+    defaultBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  },
+};
+
+const isBuiltinProvider = (
+  provider: LlmProviderServerType,
+): provider is BuiltinLlmProviderServerType => {
+  return provider in PROVIDER_ENV_MAP;
+};
+
+const parseDotEnvFile = (): Record<string, string> => {
+  const envPath = join(process.cwd(), '.env');
+  if (!existsSync(envPath)) {
+    return {};
+  }
+  try {
+    const raw = readFileSync(envPath, 'utf8');
+    const result: Record<string, string> = {};
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) {
+        continue;
+      }
+      const eqIndex = trimmed.indexOf('=');
+      if (eqIndex <= 0) {
+        continue;
+      }
+      const key = trimmed.slice(0, eqIndex).trim();
+      let value = trimmed.slice(eqIndex + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1).trim();
+      }
+      if (key) {
+        result[key] = value;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+};
+
+const readServerEnvValue = (envName: string, configKey: string): string => {
+  const dotEnv = parseDotEnvFile();
+  if (dotEnv[envName]) {
+    return dotEnv[envName];
+  }
+  const procVal = (process.env[envName] ?? '').trim();
+  if (procVal) {
+    return procVal;
+  }
+  const config = useRuntimeConfig() as Record<string, unknown>;
+  return String(config[configKey] ?? '').trim();
+};
 
 export const getConfiguredProviders = (): IConfiguredProvidersStatus => {
-  const config = useRuntimeConfig();
-  return {
-    openai: Boolean(String(config.openaiApiKey ?? '').trim()),
-    anthropic: Boolean(String(config.anthropicApiKey ?? '').trim()),
-    gemini: Boolean(String(config.geminiApiKey ?? '').trim()),
-  };
+  const entries = (Object.keys(PROVIDER_ENV_MAP) as BuiltinLlmProviderServerType[]).map(
+    (provider) => {
+      const spec = PROVIDER_ENV_MAP[provider];
+      const hasKey = Boolean(readServerEnvValue(spec.apiKeyEnv, spec.configKey));
+      return [provider, hasKey] as const;
+    },
+  );
+  return Object.fromEntries(entries) as IConfiguredProvidersStatus;
 };
 
 const resolveApiKey = (provider: LlmProviderServerType, clientKey?: string): string => {
-  const trimmed = (clientKey ?? '').trim();
-  if (trimmed) {
-    return trimmed;
+  // 优先读取 .env / 服务端环境变量中的密钥，未配置时再回退到前端传入的临时密钥
+  if (isBuiltinProvider(provider)) {
+    const spec = PROVIDER_ENV_MAP[provider];
+    const envKey = readServerEnvValue(spec.apiKeyEnv, spec.configKey);
+    if (envKey) {
+      return envKey;
+    }
   }
-  const config = useRuntimeConfig();
-  if (provider === 'openai' || provider === 'custom') {
-    return String(config.openaiApiKey ?? '').trim();
-  }
-  if (provider === 'anthropic') {
-    return String(config.anthropicApiKey ?? '').trim();
-  }
-  if (provider === 'gemini') {
-    return String(config.geminiApiKey ?? '').trim();
-  }
-  return '';
+  return (clientKey ?? '').trim();
 };
 
 const resolveBaseUrl = (provider: LlmProviderServerType, customBase?: string): string => {
   const cleaned = (customBase ?? '').trim().replace(/\/+$/, '');
-  if (cleaned) {
-    return cleaned;
+  if (isBuiltinProvider(provider)) {
+    const spec = PROVIDER_ENV_MAP[provider];
+    const envBase = readServerEnvValue(spec.baseUrlEnv, spec.configBaseUrlKey).replace(/\/+$/, '');
+    if (cleaned && cleaned !== spec.defaultBaseUrl) {
+      return cleaned;
+    }
+    return envBase || cleaned || spec.defaultBaseUrl;
   }
-  const config = useRuntimeConfig();
-  if (provider === 'openai' || provider === 'custom') {
-    return String(config.openaiBaseUrl || DEFAULT_OPENAI_BASE).replace(/\/+$/, '');
-  }
-  if (provider === 'anthropic') {
-    return String(config.anthropicBaseUrl || DEFAULT_ANTHROPIC_BASE).replace(/\/+$/, '');
-  }
-  return String(config.geminiBaseUrl || DEFAULT_GEMINI_BASE).replace(/\/+$/, '');
+  return cleaned || PROVIDER_ENV_MAP.openai.defaultBaseUrl;
 };
 
 const callOpenAiCompatible = async (
@@ -114,7 +219,7 @@ const callOpenAiCompatible = async (
   if (!response.ok) {
     throw createError({
       statusCode: response.status,
-      statusMessage: data.error?.message || `OpenAI API error (${response.status})`,
+      statusMessage: data.error?.message || `OpenAI-compatible API error (${response.status})`,
     });
   }
 
@@ -122,7 +227,7 @@ const callOpenAiCompatible = async (
   if (!content) {
     throw createError({
       statusCode: 502,
-      statusMessage: 'OpenAI API returned empty content.',
+      statusMessage: 'Model API returned empty content.',
     });
   }
 
@@ -291,7 +396,7 @@ export const dispatchLlmRequest = async (
   if (!apiKey) {
     throw createError({
       statusCode: 400,
-      statusMessage: `Missing API key for provider "${provider}".`,
+      statusMessage: `Missing API key for provider "${provider}". 请在 .env 中配置或于模型设置中填写。`,
     });
   }
 

@@ -1,9 +1,11 @@
 import type {
   AspectRatioType,
+  IChatMessage,
   ISceneItem,
   SceneTransitionType,
   StylePresetIdType,
 } from '@/types/animation';
+import type { ILlmMessage } from '@/types/llm';
 import { DEFAULT_SCENE_DURATION_MS, getAspectRatioSpec } from '@/constants/stage-config';
 import { getStylePresetById } from '@/constants/style-presets';
 import { sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
@@ -13,6 +15,46 @@ export interface IParsedVideoResponse {
   summary: string;
   scenes: ISceneItem[];
 }
+
+const DEFAULT_MAX_HISTORY_MESSAGES = 6;
+
+export const buildConversationMessages = (
+  chatHistory: ReadonlyArray<Pick<IChatMessage, 'role' | 'content'>>,
+  currentUserContent: string,
+  maxHistoryMessages = DEFAULT_MAX_HISTORY_MESSAGES,
+): ILlmMessage[] => {
+  const normalized: ILlmMessage[] = [];
+
+  for (const item of chatHistory) {
+    const text = item.content.trim();
+    if (!text) {
+      continue;
+    }
+    if (normalized.length === 0 && item.role !== 'user') {
+      continue;
+    }
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.content = `${prev.content}\n\n${text}`;
+    } else {
+      normalized.push({ role: item.role, content: text });
+    }
+  }
+
+  const limit = Math.max(0, maxHistoryMessages);
+  let recent = limit === 0 ? [] : normalized.slice(-limit);
+  while (recent.length > 0 && recent[0].role !== 'user') {
+    recent = recent.slice(1);
+  }
+
+  const currentText = currentUserContent.trim();
+  const last = recent[recent.length - 1];
+  if (last && last.role === 'user') {
+    return [...recent.slice(0, -1), { role: 'user', content: `${last.content}\n\n${currentText}` }];
+  }
+
+  return [...recent, { role: 'user', content: currentText }];
+};
 
 export const buildSingleSvgSystemPrompt = (
   aspectRatio: AspectRatioType,
