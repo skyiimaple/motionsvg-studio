@@ -1,0 +1,42 @@
+name: motionsvg-studio
+
+services:
+  app:
+    image: motionsvg-studio:${IMAGE_TAG:?IMAGE_TAG is required}
+    container_name: motionsvg-studio
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3100:3100'
+    env_file:
+      - ./app.env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3100'
+      NITRO_HOST: 0.0.0.0
+      NITRO_PORT: '3100'
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const http = require('node:http'); const req = http.get({ hostname: '127.0.0.1', port: 3100, path: '/revision.txt' }, (res) => process.exit(res.statusCode === 200 ? 0 : 1)); req.on('error', () => process.exit(1));",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

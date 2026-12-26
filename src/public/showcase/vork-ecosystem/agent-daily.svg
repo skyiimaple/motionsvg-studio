@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="agent-daily 动态架构与数据流解说">
+  <title>agent-daily 动态架构与数据流解说</title>
+  <style>
+    .act { opacity: 0; }
+    @keyframes act-0 { 0%, 46.667% { opacity: 1; } 50.000%, 99.6% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes act-1 { 0%, 50.000% { opacity: 0; } 53.333%, 96.667% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  </style>
+  <rect width="1280" height="720" fill="#FAF9F6"/>
+  <g class="act act-0" style="animation: act-0 9.6s linear infinite;">
+    <svg x="0" y="0" width="1280" height="720" viewBox="0 0 1280 720">
+      
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  @keyframes vFadeUp { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes vFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes vDash { to { stroke-dashoffset: -24; } }
+  @keyframes vPulse { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(2.1); opacity: 0; } }
+  @keyframes vBar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  .v-up-1 { animation: vFadeUp 0.55s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-2 { animation: vFadeUp 0.55s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-3 { animation: vFadeUp 0.55s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-4 { animation: vFadeUp 0.55s 0.44s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-in { animation: vFadeIn 0.6s ease-out both; }
+  .v-flow { animation: vDash 1.6s linear infinite; }
+  .v-pulse { transform-box: fill-box; transform-origin: center; animation: vPulse 2.2s ease-out infinite; }
+  .v-bar { transform-box: fill-box; transform-origin: left center; animation: vBar 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .v-up-1, .v-up-2, .v-up-3, .v-up-4, .v-in, .v-flow, .v-pulse, .v-bar { animation: none; }
+  }
+</style>
+  
+  <defs>
+    <pattern id="ve17-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="0.9" fill="#D6D3CD" opacity="0.65" />
+    </pattern>
+    <filter id="ve17-sh" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#18181B" flood-opacity="0.05" />
+    </filter>
+    <marker id="ve17-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#C2410C" />
+    </marker>
+    <marker id="ve17-arr-ui" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E3A8A" />
+    </marker>
+    <marker id="ve17-arr-api" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#EA580C" />
+    </marker>
+    <marker id="ve17-arr-ws" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#15803D" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAF9F6" />
+  <rect width="1280" height="720" fill="url(#ve17-grid)" />
+  <rect x="0" y="0" width="1280" height="4" fill="#C2410C" />
+  <g><g>
+      <rect x="64.0" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="114.1" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">全景</text>
+    </g>
+  <g>
+      <rect x="169.2" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="219.3" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-ui</text>
+    </g>
+  <g>
+      <rect x="274.4" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="324.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">praxis</text>
+    </g>
+  <g>
+      <rect x="379.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="429.6" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-admin</text>
+    </g>
+  <g>
+      <rect x="484.7" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="534.8" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-blog</text>
+    </g>
+  <g>
+      <rect x="589.9" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="640.0" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-tool</text>
+    </g>
+  <g>
+      <rect x="695.1" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="745.2" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">pick-one</text>
+    </g>
+  <g>
+      <rect x="800.3" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="850.4" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">motionsvg</text>
+    </g>
+  <g>
+      <rect x="905.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="955.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">wisp</text>
+    </g>
+  <g>
+      <rect x="1010.6" y="26" width="100.2" height="4" rx="2" fill="#C2410C" />
+      <text x="1060.7" y="47" text-anchor="middle" fill="#18181B" font-size="10.5" font-weight="700">agent-daily</text>
+    </g>
+  <g>
+      <rect x="1115.8" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1165.9" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">总结</text>
+    </g></g>
+  <g class="v-up-1">
+    <rect x="64" y="76" width="128" height="24" rx="4" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.1" />
+    <text x="128" y="92" text-anchor="middle" fill="#C2410C" font-size="10.5" font-weight="800" class="mono">CONTENT SITE</text>
+    <rect x="1100" y="78" width="108" height="24" rx="12" fill="#FFFFFF" stroke="#A16207" stroke-width="1.2" />
+      <text x="1154" y="94" text-anchor="middle" fill="#A16207" font-size="11" font-weight="700">独立静态站</text>
+    <text x="64" y="138" fill="#18181B" font-size="33" font-weight="800" letter-spacing="-0.4">agent-daily：Bot 直写与静态日刊架构</text>
+    <text x="64" y="162" fill="#52525B" font-size="14">自动化归档 Grok Bot 推送消息的公开日刊看板（VitePress 静态渲染）</text>
+  </g>
+  <g class="v-up-2">
+        <rect x="64.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="82.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">自动化输入源</text>
+        <g filter="url(#ve17-sh)">
+            <rect x="80.0" y="216" width="328.0" height="92" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8" />
+            <rect x="92.0" y="227" width="46" height="16" rx="4" fill="#C2410C" fill-opacity="0.12" />
+            <text x="115.0" y="238.5" text-anchor="middle" fill="#C2410C" font-size="9" font-weight="700">BOT</text>
+            <text x="92.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">热点早报 / 晚报</text>
+            <text x="92.0" y="295" fill="#52525B" font-size="11.5">每日定时推送归档</text>
+          </g>
+      <g filter="url(#ve17-sh)">
+            <rect x="80.0" y="322" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="92.0" y="333" width="46" height="16" rx="4" fill="#C2410C" fill-opacity="0.12" />
+            <text x="115.0" y="344.5" text-anchor="middle" fill="#C2410C" font-size="9" font-weight="700">BOT</text>
+            <text x="92.0" y="368" fill="#18181B" font-size="15.5" font-weight="700">招聘雷达 Bot</text>
+            <text x="92.0" y="401" fill="#52525B" font-size="11.5">事件驱动信息汇总</text>
+          </g>
+      </g>
+      <path id="ve17-link-0" d="M 424.0 364 L 460.0 364" stroke="#C2410C" stroke-width="2.2" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve17-arr)" />
+             <circle r="3.4" fill="#C2410C"><animateMotion dur="2s" begin="0.0s" repeatCount="indefinite"><mpath href="#ve17-link-0" /></animateMotion></circle>
+  <g class="v-up-3">
+        <rect x="460.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="478.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">内容仓库层</text>
+        <g filter="url(#ve17-sh)">
+            <rect x="476.0" y="216" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="488.0" y="227" width="61.6" height="16" rx="4" fill="#C2410C" fill-opacity="0.12" />
+            <text x="518.8" y="238.5" text-anchor="middle" fill="#C2410C" font-size="9" font-weight="700">CONTENT</text>
+            <text x="488.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">content/ 目录约定</text>
+            <text x="488.0" y="295" fill="#52525B" font-size="11.5">Bot 直写结构化 Markdown</text>
+          </g>
+      <g filter="url(#ve17-sh)">
+            <rect x="476.0" y="322" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="488.0" y="333" width="61.6" height="16" rx="4" fill="#C2410C" fill-opacity="0.12" />
+            <text x="518.8" y="344.5" text-anchor="middle" fill="#C2410C" font-size="9" font-weight="700">HISTORY</text>
+            <text x="488.0" y="368" fill="#18181B" font-size="15.5" font-weight="700">按来源时间归档</text>
+            <text x="488.0" y="401" fill="#52525B" font-size="11.5">支持历史回溯与全文检索</text>
+          </g>
+      </g>
+      <path id="ve17-link-1" d="M 820.0 364 L 856.0 364" stroke="#C2410C" stroke-width="2.2" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve17-arr)" />
+             <circle r="3.4" fill="#C2410C"><animateMotion dur="2s" begin="0.4s" repeatCount="indefinite"><mpath href="#ve17-link-1" /></animateMotion></circle>
+  <g class="v-up-4">
+        <rect x="856.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="874.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">展示层</text>
+        <g filter="url(#ve17-sh)">
+            <rect x="872.0" y="216" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="884.0" y="227" width="46" height="16" rx="4" fill="#15803D" fill-opacity="0.12" />
+            <text x="907.0" y="238.5" text-anchor="middle" fill="#15803D" font-size="9" font-weight="700">WEB</text>
+            <text x="884.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">web/ VitePress 站点</text>
+            <text x="884.0" y="295" fill="#52525B" font-size="11.5">极速静态生成公开日刊看板</text>
+          </g>
+      </g>
+      
+  <g class="v-up-4"><g filter="url(#ve17-sh)">
+        <rect x="64" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="64" y="578" width="4" height="74" rx="2" fill="#C2410C" />
+        <text x="84" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">ENGINE</text>
+        <text x="84" y="635" fill="#18181B" font-size="19.5" font-weight="800">VitePress</text>
+      </g>
+  <g filter="url(#ve17-sh)">
+        <rect x="356" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="356" y="578" width="4" height="74" rx="2" fill="#C2410C" />
+        <text x="376" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">SOURCE</text>
+        <text x="376" y="635" fill="#18181B" font-size="19.5" font-weight="800">Bot 直写 content/</text>
+      </g>
+  <g filter="url(#ve17-sh)">
+        <rect x="648" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="648" y="578" width="4" height="74" rx="2" fill="#C2410C" />
+        <text x="668" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">CHANNELS</text>
+        <text x="668" y="635" fill="#18181B" font-size="19.5" font-weight="800">早报 / 晚报 / 招聘</text>
+      </g>
+  <g filter="url(#ve17-sh)">
+        <rect x="940" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="940" y="578" width="4" height="74" rx="2" fill="#C2410C" />
+        <text x="960" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">SYNC</text>
+        <text x="960" y="635" fill="#18181B" font-size="19.5" font-weight="800">定时 / 事件归档</text>
+      </g></g>
+
+    </svg>
+    <rect x="64" y="668" width="1152" height="36" rx="8" fill="rgba(24,24,27,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+    <text x="640" y="691" text-anchor="middle" fill="#FAF9F6" font-size="13" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">agent-daily（CONTENT SITE）：将热点早报、热点晚报、招聘雷达等机器人推送按来源分类归档，通过 web/ 渲染成公开看板。</text>
+  </g>
+  <g class="act act-1" style="animation: act-1 9.6s linear infinite;">
+    <svg x="0" y="0" width="1280" height="720" viewBox="0 0 1280 720">
+      
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  @keyframes vFadeUp { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes vFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes vDash { to { stroke-dashoffset: -24; } }
+  @keyframes vPulse { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(2.1); opacity: 0; } }
+  @keyframes vBar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  .v-up-1 { animation: vFadeUp 0.55s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-2 { animation: vFadeUp 0.55s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-3 { animation: vFadeUp 0.55s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-4 { animation: vFadeUp 0.55s 0.44s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-in { animation: vFadeIn 0.6s ease-out both; }
+  .v-flow { animation: vDash 1.6s linear infinite; }
+  .v-pulse { transform-box: fill-box; transform-origin: center; animation: vPulse 2.2s ease-out infinite; }
+  .v-bar { transform-box: fill-box; transform-origin: left center; animation: vBar 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .v-up-1, .v-up-2, .v-up-3, .v-up-4, .v-in, .v-flow, .v-pulse, .v-bar { animation: none; }
+  }
+</style>
+  
+  <defs>
+    <pattern id="ve18-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="0.9" fill="#D6D3CD" opacity="0.65" />
+    </pattern>
+    <filter id="ve18-sh" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#18181B" flood-opacity="0.05" />
+    </filter>
+    <marker id="ve18-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#C2410C" />
+    </marker>
+    <marker id="ve18-arr-ui" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E3A8A" />
+    </marker>
+    <marker id="ve18-arr-api" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#EA580C" />
+    </marker>
+    <marker id="ve18-arr-ws" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#15803D" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAF9F6" />
+  <rect width="1280" height="720" fill="url(#ve18-grid)" />
+  <rect x="0" y="0" width="1280" height="4" fill="#C2410C" />
+  <g><g>
+      <rect x="64.0" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="114.1" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">全景</text>
+    </g>
+  <g>
+      <rect x="169.2" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="219.3" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-ui</text>
+    </g>
+  <g>
+      <rect x="274.4" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="324.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">praxis</text>
+    </g>
+  <g>
+      <rect x="379.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="429.6" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-admin</text>
+    </g>
+  <g>
+      <rect x="484.7" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="534.8" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-blog</text>
+    </g>
+  <g>
+      <rect x="589.9" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="640.0" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-tool</text>
+    </g>
+  <g>
+      <rect x="695.1" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="745.2" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">pick-one</text>
+    </g>
+  <g>
+      <rect x="800.3" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="850.4" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">motionsvg</text>
+    </g>
+  <g>
+      <rect x="905.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="955.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">wisp</text>
+    </g>
+  <g>
+      <rect x="1010.6" y="26" width="100.2" height="4" rx="2" fill="#C2410C" />
+      <text x="1060.7" y="47" text-anchor="middle" fill="#18181B" font-size="10.5" font-weight="700">agent-daily</text>
+    </g>
+  <g>
+      <rect x="1115.8" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1165.9" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">总结</text>
+    </g></g>
+  <g class="v-up-1">
+    <text x="64" y="96" fill="#C2410C" font-size="12" font-weight="800" class="mono">AGENT-DAILY · EXECUTION FLOW</text>
+    <text x="64" y="138" fill="#18181B" font-size="33" font-weight="800" letter-spacing="-0.4">从机器人推送到公开可读日刊看板</text>
+    <text x="64" y="166" fill="#52525B" font-size="14">零数据库、零后端运维，纯文件驱动让自动化归档与静态站点构建极其可靠。</text>
+  </g>
+  <g class="v-up-2" filter="url(#ve18-sh)">
+        <rect x="64.0" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="64.0" y="198" width="265.5" height="5" rx="2.5" fill="#A16207" />
+        <text x="84.0" y="232" fill="#A16207" font-size="11" font-weight="800" class="mono">STEP 01</text>
+        <text x="84.0" y="274" fill="#18181B" font-size="20" font-weight="800">Bot 推送</text>
+        <text x="84.0" y="308" fill="#52525B" font-size="13">定时或事件触发消息生成</text>
+        <rect x="84.0" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="84.0" y="356" width="225.5" height="6" rx="3" fill="#A16207" />
+      </g>
+      <path id="ve18-fl-0" d="M 329.5 296 L 359.5 296" stroke="#A16207" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve18-arr)" />
+             <circle r="3.5" fill="#A16207"><animateMotion dur="1.8s" begin="0.00s" repeatCount="indefinite"><mpath href="#ve18-fl-0" /></animateMotion></circle>
+  <g class="v-up-3" filter="url(#ve18-sh)">
+        <rect x="359.5" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="359.5" y="198" width="265.5" height="5" rx="2.5" fill="#EA580C" />
+        <text x="379.5" y="232" fill="#EA580C" font-size="11" font-weight="800" class="mono">STEP 02</text>
+        <text x="379.5" y="274" fill="#18181B" font-size="20" font-weight="800">直写归档</text>
+        <text x="379.5" y="308" fill="#52525B" font-size="13">按来源写入 content/ 目录</text>
+        <rect x="379.5" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="379.5" y="356" width="225.5" height="6" rx="3" fill="#EA580C" />
+      </g>
+      <path id="ve18-fl-1" d="M 625.0 296 L 655.0 296" stroke="#EA580C" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve18-arr)" />
+             <circle r="3.5" fill="#EA580C"><animateMotion dur="1.8s" begin="0.35s" repeatCount="indefinite"><mpath href="#ve18-fl-1" /></animateMotion></circle>
+  <g class="v-up-4" filter="url(#ve18-sh)">
+        <rect x="655.0" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="655.0" y="198" width="265.5" height="5" rx="2.5" fill="#1E3A8A" />
+        <text x="675.0" y="232" fill="#1E3A8A" font-size="11" font-weight="800" class="mono">STEP 03</text>
+        <text x="675.0" y="274" fill="#18181B" font-size="20" font-weight="800">静态构建</text>
+        <text x="675.0" y="308" fill="#52525B" font-size="13">VitePress 渲染 web/ 站点</text>
+        <rect x="675.0" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="675.0" y="356" width="225.5" height="6" rx="3" fill="#1E3A8A" />
+      </g>
+      <path id="ve18-fl-2" d="M 920.5 296 L 950.5 296" stroke="#1E3A8A" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve18-arr)" />
+             <circle r="3.5" fill="#1E3A8A"><animateMotion dur="1.8s" begin="0.70s" repeatCount="indefinite"><mpath href="#ve18-fl-2" /></animateMotion></circle>
+  <g class="v-up-4" filter="url(#ve18-sh)">
+        <rect x="950.5" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="950.5" y="198" width="265.5" height="5" rx="2.5" fill="#15803D" />
+        <text x="970.5" y="232" fill="#15803D" font-size="11" font-weight="800" class="mono">STEP 04</text>
+        <text x="970.5" y="274" fill="#18181B" font-size="20" font-weight="800">公开浏览</text>
+        <text x="970.5" y="308" fill="#52525B" font-size="13">读者按日期与来源查阅历史</text>
+        <rect x="970.5" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="970.5" y="356" width="225.5" height="6" rx="3" fill="#15803D" />
+      </g>
+      
+  <text x="64" y="430" fill="#71717A" font-size="11" font-weight="700" letter-spacing="0.8">核心工程亮点</text>
+  <g class="v-up-4"><g filter="url(#ve18-sh)">
+        <rect x="64.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="88.0" cy="482" r="4.5" fill="#C2410C" />
+        <text x="102.0" y="488" fill="#18181B" font-size="17" font-weight="700">零运维纯静态架构</text>
+        <line x1="86.0" y1="508" x2="410.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="86.0" y="542" fill="#52525B" font-size="13.5">无数据库与常驻服务，所有历史内容天然受 Git 版本管理。</text>
+      </g>
+  <g filter="url(#ve18-sh)">
+        <rect x="456.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="480.0" cy="482" r="4.5" fill="#C2410C" />
+        <text x="494.0" y="488" fill="#18181B" font-size="17" font-weight="700">多 Bot 来源清晰聚合</text>
+        <line x1="478.0" y1="508" x2="802.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="478.0" y="542" fill="#52525B" font-size="13.5">早报、晚报、招聘雷达分区展示，检索效率高。</text>
+      </g>
+  <g filter="url(#ve18-sh)">
+        <rect x="848.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="872.0" cy="482" r="4.5" fill="#C2410C" />
+        <text x="886.0" y="488" fill="#18181B" font-size="17" font-weight="700">与主业务彻底解耦</text>
+        <line x1="870.0" y1="508" x2="1194.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="870.0" y="542" fill="#52525B" font-size="13.5">独立仓库演进，不影响任何 Vork / Praxis 生产服务。</text>
+      </g></g>
+
+    </svg>
+    <rect x="64" y="668" width="1152" height="36" rx="8" fill="rgba(24,24,27,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+    <text x="640" y="691" text-anchor="middle" fill="#FAF9F6" font-size="13" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">从机器人推送到公开可读日刊看板：零数据库、零后端运维，纯文件驱动让自动化归档与静态站点构建极其可靠。</text>
+  </g>
+</svg>

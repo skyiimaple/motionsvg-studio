@@ -8,7 +8,7 @@ import {
   parseClientBaseUrl,
 } from './llm-url-guard';
 
-const REQUEST_TIMEOUT_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 export interface ISafeJsonResponse {

@@ -19,15 +19,18 @@ import ApiSettingsModal from '@/components/ApiSettingsModal.vue';
 import ExportModal from '@/components/ExportModal.vue';
 import StudioHeader from '@/components/StudioHeader.vue';
 import { useLlmStore } from '@/store/llm-store';
+import { useProjectStore } from '@/store/project-store';
 
 defineOptions({
   name: 'StudioLayout',
 });
 
 const llmStore = useLlmStore();
+const projectStore = useProjectStore();
 
 onMounted(() => {
   void llmStore.loadServerStatus();
+  void projectStore.initCloudStorage();
 });
 </script>
 

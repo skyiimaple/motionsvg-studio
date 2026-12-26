@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, type ComputedRef, type Ref } from 'vue';
+import { computed, onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue';
 import type { ISceneItem } from '@/types/animation';
 import { useProjectStore } from '@/store/project-store';
 
@@ -21,6 +21,7 @@ export interface IUsePlaybackReturn {
   playbackRate: Ref<number>;
   isLooping: Ref<boolean>;
   isTtsEnabled: Ref<boolean>;
+  seekNonce: Ref<number>;
   sceneRanges: ComputedRef<ISceneTimingRange[]>;
   totalDurationMs: ComputedRef<number>;
   currentPlaybackSlice: ComputedRef<IPlaybackSlice>;
@@ -43,6 +44,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
   const playbackRate = ref<number>(1);
   const isLooping = ref<boolean>(true);
   const isTtsEnabled = ref<boolean>(false);
+  const seekNonce = ref<number>(0);
 
   let rafId = 0;
   let lastFrameTs = 0;
@@ -142,6 +144,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
       if (isLooping.value) {
         nextTime = 0;
         lastSpokenSceneId = '';
+        seekNonce.value += 1;
       } else {
         currentTimeMs.value = total;
         isPlaying.value = false;
@@ -164,6 +167,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
     if (!import.meta.client) return;
     if (currentTimeMs.value >= totalDurationMs.value) {
       currentTimeMs.value = 0;
+      seekNonce.value += 1;
     }
     isPlaying.value = true;
     lastFrameTs = 0;
@@ -189,6 +193,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
   const seekTo = (ms: number): void => {
     const clamped = Math.max(0, Math.min(ms, totalDurationMs.value));
     currentTimeMs.value = clamped;
+    seekNonce.value += 1;
     const slice = currentPlaybackSlice.value;
     if (projectStore.activeSceneIndex !== slice.sceneIndex) {
       projectStore.selectScene(slice.sceneIndex);
@@ -199,6 +204,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
     const target = sceneRanges.value[index];
     if (!target) return;
     currentTimeMs.value = target.startMs;
+    seekNonce.value += 1;
     projectStore.selectScene(index);
     if (isPlaying.value) {
       speakSubtitleIfEnabled(target.scene);
@@ -208,9 +214,29 @@ export const usePlayback = (): IUsePlaybackReturn => {
   const restart = (): void => {
     lastSpokenSceneId = '';
     currentTimeMs.value = 0;
+    seekNonce.value += 1;
     projectStore.selectScene(0);
     play();
   };
+
+  watch([() => projectStore.project.id, () => projectStore.project.mode], () => {
+    pause();
+    currentTimeMs.value = 0;
+    lastSpokenSceneId = '';
+    seekNonce.value += 1;
+  });
+
+  watch(totalDurationMs, (total) => {
+    if (total <= 0) {
+      pause();
+      currentTimeMs.value = 0;
+      return;
+    }
+    if (currentTimeMs.value > total) {
+      currentTimeMs.value = total;
+      seekNonce.value += 1;
+    }
+  });
 
   const setPlaybackRate = (rate: number): void => {
     playbackRate.value = rate;
@@ -240,6 +266,7 @@ export const usePlayback = (): IUsePlaybackReturn => {
     playbackRate,
     isLooping,
     isTtsEnabled,
+    seekNonce,
     sceneRanges,
     totalDurationMs,
     currentPlaybackSlice,

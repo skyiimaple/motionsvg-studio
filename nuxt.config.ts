@@ -23,6 +23,12 @@ export default defineNuxtConfig({
     '/gallery': { ssr: true },
   },
   runtimeConfig: {
+    praxisApiBase: process.env.PRAXIS_API_BASE ?? 'https://api.vorkweb.cn/api/v1',
+    praxisAiToken: process.env.PRAXIS_AI_TOKEN ?? '',
+    praxisFileToken: process.env.PRAXIS_FILE_TOKEN ?? '',
+    studioSessionSecret: process.env.STUDIO_SESSION_SECRET ?? '',
+    praxisFreePlatform: process.env.PRAXIS_FREE_PLATFORM ?? '',
+    praxisFreeModel: process.env.PRAXIS_FREE_MODEL ?? '',
     openaiApiKey: process.env.OPENAI_API_KEY ?? '',
     openaiBaseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',

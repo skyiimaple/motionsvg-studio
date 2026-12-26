@@ -2,10 +2,12 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('deploy-release.py'))
 release = importlib.util.module_from_spec(spec)
@@ -102,8 +104,8 @@ class DeploymentTests(unittest.TestCase):
         (self.root / 'current').symlink_to(old)
         activated = []
 
-        def activate():
-            activated.append((self.root / 'current').resolve())
+        def activate(target):
+            activated.append((target.resolve(), (self.root / 'current').resolve()))
 
         def check(_release):
             raise RuntimeError('unhealthy')
@@ -111,7 +113,7 @@ class DeploymentTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             release.publish(self.root, new, check, activate, lambda: None)
         self.assertEqual((self.root / 'current').resolve(), old)
-        self.assertEqual(activated, [new, old])
+        self.assertEqual(activated, [(new, new), (old, old)])
 
     def test_failed_first_release_publishes_nothing(self):
         new = self.root / 'new'
@@ -122,7 +124,7 @@ class DeploymentTests(unittest.TestCase):
             raise RuntimeError('unhealthy')
 
         with self.assertRaises(RuntimeError):
-            release.publish(self.root, new, check, lambda: None, lambda: stopped.append('stop'))
+            release.publish(self.root, new, check, lambda _target: None, lambda: stopped.append('stop'))
         self.assertFalse((self.root / 'current').exists())
         self.assertEqual(stopped, ['stop'])
 
@@ -133,10 +135,67 @@ class DeploymentTests(unittest.TestCase):
         write_release(second, {'output/server/index.mjs': b'two'})
         checked = []
         for target in (first, second):
-            release.publish(self.root, target, checked.append, lambda: None, lambda: None)
+            release.publish(self.root, target, checked.append, lambda _target: None, lambda: None)
         self.assertEqual(checked, [first, second])
         self.assertEqual((self.root / 'current').resolve(), second)
         self.assertEqual((second / 'PREVIOUS').read_text().strip(), str(first))
+
+    def test_start_container_builds_missing_image_and_writes_env(self):
+        target = self.root / 'release'
+        write_release(target, {'output/server/index.mjs': b'entry'}, sha=SHA)
+        (self.root / 'Dockerfile').write_text('FROM node:26-alpine\n')
+        (self.root / 'compose.yaml').write_text('services: {}\n')
+
+        with mock.patch.object(release, 'image_exists', return_value=False) as inspect_mock, \
+             mock.patch.object(release, 'build_image') as build_mock, \
+             mock.patch.object(release.subprocess, 'run') as run_mock:
+            release.start_container(self.root, target)
+
+        inspect_mock.assert_called_once_with(SHA)
+        build_mock.assert_called_once_with(self.root, target, SHA)
+        self.assertTrue((self.root / 'app.env').is_file())
+        self.assertEqual((self.root / '.env').read_text(), f'IMAGE_TAG={SHA}\n')
+        args, kwargs = run_mock.call_args
+        self.assertEqual(
+            args[0],
+            [
+                'docker',
+                'compose',
+                '-f',
+                str(self.root / 'compose.yaml'),
+                '--env-file',
+                str(self.root / '.env'),
+                'up',
+                '-d',
+                '--no-build',
+                '--force-recreate',
+            ],
+        )
+        self.assertEqual(kwargs['env']['IMAGE_TAG'], SHA)
+
+    def test_prune_old_releases_keeps_recent_and_protected(self):
+        releases_dir = self.root / 'releases'
+        releases_dir.mkdir()
+        dirs = []
+        shas = [f'{i:040x}' for i in range(1, 5)]
+        for index, sha in enumerate(shas):
+            path = releases_dir / f'r{index}'
+            write_release(path, {'output/server/index.mjs': b'entry'}, sha=sha)
+            ts = 1_700_000_000 + index * 10
+            os.utime(path, (ts, ts))
+            dirs.append(path)
+        (dirs[-1] / 'PREVIOUS').write_text(str(dirs[0]) + '\n')
+        (self.root / 'current').symlink_to(dirs[-1])
+
+        removed_images = []
+        release.prune_old_releases(self.root, keep=2, remove_img=removed_images.append)
+
+        # dirs[-1] (current) and dirs[0] (PREVIOUS) are protected; dirs[2] is kept by recency; dirs[1] is pruned.
+        self.assertTrue(dirs[0].exists())
+        self.assertFalse(dirs[1].exists())
+        self.assertTrue(dirs[2].exists())
+        self.assertTrue(dirs[3].exists())
+        self.assertEqual(removed_images, [shas[1]])
 
 
 if __name__ == '__main__':

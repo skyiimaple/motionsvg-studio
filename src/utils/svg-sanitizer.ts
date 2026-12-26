@@ -1,23 +1,74 @@
 import type { ISvgLayerInfo } from '@/types/animation';
 
-const BLOCKED_TAGS = new Set(['script', 'iframe', 'object', 'embed', 'foreignobject', 'link']);
+const BLOCKED_TAGS = new Set([
+  'script',
+  'iframe',
+  'object',
+  'embed',
+  'foreignobject',
+  'link',
+  'meta',
+  'base',
+]);
 const DEFAULT_VIEW_BOX = '0 0 1280 720';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+export const MAX_UPLOADED_SVG_BYTES = 512 * 1024;
 
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${DEFAULT_VIEW_BOX}"><rect width="1280" height="720" fill="#0f172a"/><text x="640" y="360" text-anchor="middle" fill="#94a3b8" font-size="24">Empty SVG</text></svg>`;
 
+const sanitizeCssText = (css: string): string => {
+  return css
+    .replace(/@import[\s\S]*?(?:;|$)/gi, '')
+    .replace(/expression\s*\((?:[^()]*|\([^()]*\))*\)/gi, 'none')
+    .replace(/-moz-binding\s*:[^;]+;?/gi, '')
+    .replace(/javascript\s*:[^;}"']*/gi, 'none')
+    .replace(/url\(\s*(['"]?)(?!#)(?:[^)"']+)\1\s*\)/gi, 'none');
+};
+
+const isDangerousUri = (value: string): boolean => {
+  const lower = value.trim().toLowerCase();
+  return (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('vbscript:') ||
+    lower.startsWith('data:text/html') ||
+    lower.startsWith('data:image/svg+xml')
+  );
+};
+
+const isDangerousAnimationTarget = (attrName: string): boolean => {
+  const lower = attrName.trim().toLowerCase();
+  return lower === 'href' || lower === 'xlink:href' || lower === 'src' || lower.startsWith('on');
+};
+
 const stripDangerousAttributes = (element: Element): void => {
+  const tagName = element.tagName.toLowerCase();
   const attrs = Array.from(element.attributes);
   for (const attr of attrs) {
     const lowerName = attr.name.toLowerCase();
-    const trimmedVal = attr.value.trim().toLowerCase();
+    const trimmedVal = attr.value.trim();
     if (lowerName.startsWith('on')) {
       element.removeAttribute(attr.name);
       continue;
     }
+    if (lowerName === 'style') {
+      element.setAttribute(attr.name, sanitizeCssText(attr.value));
+      continue;
+    }
     if (
-      (lowerName === 'href' || lowerName === 'xlink:href' || lowerName === 'src') &&
-      (trimmedVal.startsWith('javascript:') || trimmedVal.startsWith('data:text/html'))
+      (lowerName === 'href' ||
+        lowerName === 'xlink:href' ||
+        lowerName === 'src' ||
+        lowerName === 'action' ||
+        lowerName === 'formaction') &&
+      isDangerousUri(trimmedVal)
+    ) {
+      element.removeAttribute(attr.name);
+      continue;
+    }
+    if (
+      tagName === 'use' &&
+      (lowerName === 'href' || lowerName === 'xlink:href') &&
+      !trimmedVal.startsWith('#')
     ) {
       element.removeAttribute(attr.name);
     }
@@ -28,9 +79,20 @@ const cleanDomTree = (root: Element): void => {
   stripDangerousAttributes(root);
   const children = Array.from(root.children);
   for (const child of children) {
-    if (BLOCKED_TAGS.has(child.tagName.toLowerCase())) {
+    const tag = child.tagName.toLowerCase();
+    if (BLOCKED_TAGS.has(tag)) {
       child.remove();
       continue;
+    }
+    if (tag === 'animate' || tag === 'set') {
+      const targetAttr = child.getAttribute('attributeName') ?? '';
+      if (isDangerousAnimationTarget(targetAttr)) {
+        child.remove();
+        continue;
+      }
+    }
+    if (tag === 'style') {
+      child.textContent = sanitizeCssText(child.textContent ?? '');
     }
     cleanDomTree(child);
   }
@@ -47,10 +109,28 @@ const sanitizeSvgMarkupFallback = (candidate: string): string => {
   let cleaned = candidate
     .replace(new RegExp(`<(${BLOCKED_TAGS_PATTERN})\\b[^>]*>[\\s\\S]*?<\\/\\1>`, 'gi'), '')
     .replace(new RegExp(`<(${BLOCKED_TAGS_PATTERN})\\b[^>]*\\/?>`, 'gi'), '')
+    .replace(
+      /<(animate|set)\b[^>]*\battributeName\s*=\s*(?:"\s*(?:href|xlink:href|src|on[a-z]*)\s*"|'\s*(?:href|xlink:href|src|on[a-z]*)\s*'|[^\s>]*?(?:href|src|on[a-z]*))[^>]*>(?:[\s\S]*?<\/\1>)?/gi,
+      '',
+    )
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(
-      /\s+(?:xlink:)?(?:href|src)\s*=\s*(?:"\s*(?:javascript:|data:text\/html)[^"]*"|'\s*(?:javascript:|data:text\/html)[^']*')/gi,
+      /\s+(?:xlink:)?(?:href|src|action|formaction)\s*=\s*(?:"\s*(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)[^"]*"|'\s*(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)[^']*')/gi,
       '',
+    )
+    .replace(
+      /(<use\b[^>]*?)\s+(?:xlink:)?href\s*=\s*(?:"(?!#)[^"]*"|'(?!#)[^']*'|[^"'#\s>][^\s>]*)/gi,
+      '$1',
+    )
+    .replace(
+      /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+      (_all, open: string, body: string, close: string) =>
+        `${open}${sanitizeCssText(body)}${close}`,
+    )
+    .replace(
+      /(\sstyle\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi,
+      (_all, prefix: string, dq: string | undefined, sq: string | undefined) =>
+        `${prefix}"${sanitizeCssText(dq ?? sq ?? '').replace(/"/g, '&quot;')}"`,
     );
 
   if (!/<svg\b/i.test(cleaned)) {
@@ -69,6 +149,22 @@ const sanitizeSvgMarkupFallback = (candidate: string): string => {
   });
 
   return cleaned;
+};
+
+export const validateUploadedSvgFile = (
+  file: { name: string; size: number },
+  content: string,
+): { ok: true; svg: string } | { ok: false; error: string } => {
+  if (file.size <= 0) {
+    return { ok: false, error: `文件「${file.name}」为空，请选择有效的 SVG 文件。` };
+  }
+  if (file.size > MAX_UPLOADED_SVG_BYTES) {
+    return { ok: false, error: `文件「${file.name}」超过 512 KB 限制，请压缩后再上传。` };
+  }
+  if (!/<svg\b[\s\S]*<\/svg>/i.test(content)) {
+    return { ok: false, error: `文件「${file.name}」不包含有效的 <svg> 标签。` };
+  }
+  return { ok: true, svg: sanitizeSvgMarkup(content) };
 };
 
 export const sanitizeSvgMarkup = (raw: string): string => {

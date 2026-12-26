@@ -35,6 +35,10 @@ export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgrou
       var isPlayingState = false;
       var currentRate = 1;
 
+      function getRootSvg() {
+        return document.querySelector('svg');
+      }
+
       function getAllAnims() {
         return typeof document.getAnimations === 'function' ? document.getAnimations() : [];
       }
@@ -50,6 +54,14 @@ export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgrou
             anim.pause();
           }
         }
+        var svg = getRootSvg();
+        if (svg) {
+          if (isPlayingState && typeof svg.unpauseAnimations === 'function') {
+            svg.unpauseAnimations();
+          } else if (!isPlayingState && typeof svg.pauseAnimations === 'function') {
+            svg.pauseAnimations();
+          }
+        }
       }
 
       function seekToTime(timeMs) {
@@ -60,6 +72,20 @@ export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgrou
           anim.currentTime = timeMs;
           if (!isPlayingState) {
             anim.pause();
+          }
+        }
+        var svg = getRootSvg();
+        if (svg && typeof svg.setCurrentTime === 'function') {
+          if (typeof svg.pauseAnimations === 'function') {
+            svg.pauseAnimations();
+          }
+          try {
+            svg.setCurrentTime(timeMs / 1000);
+          } catch (e) {
+            // Ignore SMIL seek errors on unsupported roots
+          }
+          if (isPlayingState && typeof svg.unpauseAnimations === 'function') {
+            svg.unpauseAnimations();
           }
         }
       }
@@ -80,22 +106,57 @@ export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgrou
           'opacity',
           'transform',
           'transformOrigin',
+          'transformBox',
           'strokeDashoffset',
           'strokeDasharray',
+          'strokeLinecap',
+          'strokeLinejoin',
+          'strokeMiterlimit',
+          'strokeOpacity',
           'fill',
+          'fillOpacity',
           'stroke',
           'strokeWidth',
           'visibility',
           'filter',
-          'clipPath'
+          'clipPath',
+          'mixBlendMode'
         ];
+        var textProps = [
+          'fontFamily',
+          'fontSize',
+          'fontWeight',
+          'fontStyle',
+          'letterSpacing',
+          'textAnchor',
+          'dominantBaseline'
+        ];
+        var skipTags = {
+          style: true,
+          defs: true,
+          lineargradient: true,
+          radialgradient: true,
+          stop: true,
+          pattern: true,
+          marker: true,
+          filter: true,
+          clippath: true,
+          mask: true,
+          title: true,
+          desc: true,
+          metadata: true,
+          animate: true,
+          animatetransform: true,
+          animatemotion: true,
+          set: true
+        };
 
         var count = Math.min(liveNodes.length, cloneNodes.length);
         for (var i = 0; i < count; i += 1) {
           var liveEl = liveNodes[i];
           var cloneEl = cloneNodes[i];
           var tag = liveEl.tagName.toLowerCase();
-          if (tag === 'style' || tag === 'defs' || tag === 'lineargradient' || tag === 'radialgradient' || tag === 'stop') {
+          if (skipTags[tag]) {
             continue;
           }
           var cs = window.getComputedStyle(liveEl);
@@ -104,6 +165,15 @@ export const buildStageSrcdoc = (rawSvgMarkup: string, background: StageBackgrou
             var val = cs[prop];
             if (val && val !== 'none' && val !== 'normal') {
               cloneEl.style[prop] = val;
+            }
+          }
+          if (tag === 'text' || tag === 'tspan') {
+            for (var t = 0; t < textProps.length; t += 1) {
+              var tProp = textProps[t];
+              var tVal = cs[tProp];
+              if (tVal && tVal !== 'none' && tVal !== 'normal') {
+                cloneEl.style[tProp] = tVal;
+              }
             }
           }
           if (cs.opacity === '0') {

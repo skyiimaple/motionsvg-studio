@@ -4,6 +4,8 @@ import type {
   AspectRatioType,
   IAnimationProject,
   IChatMessage,
+  ICloudProjectSummary,
+  IProjectArtifactRef,
   ISceneItem,
   IShowcaseTemplate,
   ProjectModeType,
@@ -13,10 +15,20 @@ import type {
 import { DEFAULT_SCENE_DURATION_MS } from '@/constants/stage-config';
 import { SHOWCASE_TEMPLATES } from '@/constants/templates';
 import { requestLlmGeneration } from '@/api/llm-client';
+import {
+  appendCloudProjectMessages,
+  fetchCloudProjectDetail,
+  fetchCloudStorageStatus,
+  listCloudProjects,
+  removeCloudProject,
+  uploadCloudArtifact,
+  upsertCloudProject,
+} from '@/api/studio-client';
 import { useLlmStore } from '@/store/llm-store';
 import { generateDemoMultiScenes, generateDemoSingleSvg } from '@/utils/demo-generator';
 import {
   buildConversationMessages,
+  buildMultiSceneContextSummary,
   buildMultiSceneSystemPrompt,
   buildSingleSvgSystemPrompt,
   parseMultiSceneResponse,
@@ -29,6 +41,64 @@ const PROJECT_STORAGE_KEY = 'motionsvg_project_v1';
 
 const cloneScenes = (scenes: ISceneItem[]): ISceneItem[] => {
   return scenes.map((scene) => ({ ...scene }));
+};
+
+const createBlankProject = (
+  title: string,
+  mode: ProjectModeType,
+  aspectRatio: AspectRatioType,
+  background: StageBackgroundType,
+  stylePreset: StylePresetIdType,
+): IAnimationProject => {
+  const now = Date.now();
+  return {
+    id: `proj-${now}`,
+    title: title.trim() || '未命名动效项目',
+    description: '',
+    mode,
+    aspectRatio,
+    background,
+    stylePreset,
+    scenes: [
+      {
+        id: `scene-${now}-1`,
+        title: '01 · 初始场景',
+        durationMs: DEFAULT_SCENE_DURATION_MS,
+        transition: 'fade',
+        subtitle: '',
+        stylePreset,
+        svgMarkup: generateDemoSingleSvg(title || '新作品', aspectRatio, stylePreset, null),
+      },
+    ],
+    chatHistory: [],
+    updatedAt: new Date(now).toISOString(),
+  };
+};
+
+const pruneProjectSnapshots = (
+  source: IAnimationProject,
+  maxSnapshotsToKeep: number,
+): IAnimationProject => {
+  let kept = 0;
+  const reversedHistory = [...source.chatHistory].reverse().map((msg) => {
+    if (msg.snapshotScenes && msg.snapshotScenes.length > 0) {
+      if (kept < maxSnapshotsToKeep) {
+        kept += 1;
+        return msg;
+      }
+      return {
+        id: msg.id,
+        role: msg.role,
+        content: msg.content,
+        createdAt: msg.createdAt,
+      };
+    }
+    return msg;
+  });
+  return {
+    ...source,
+    chatHistory: reversedHistory.reverse(),
+  };
 };
 
 const createProjectFromTemplate = (template: IShowcaseTemplate): IAnimationProject => {
@@ -85,6 +155,7 @@ export interface IGeneratePromptOptions {
   prompt: string;
   sceneCount: number;
   refineActiveSceneOnly: boolean;
+  startFreshProject?: boolean;
 }
 
 export const useProjectStore = defineStore('project', () => {
@@ -94,17 +165,162 @@ export const useProjectStore = defineStore('project', () => {
   const isGenerating = ref<boolean>(false);
   const uploadedSvg = ref<string | null>(null);
   const isExportModalOpen = ref<boolean>(false);
+  const cloudStorageEnabled = ref<boolean>(false);
+  const cloudProjects = ref<ICloudProjectSummary[]>([]);
+  const isSyncingCloud = ref<boolean>(false);
+  let activeAbortController: AbortController | null = null;
+  let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  const syncedCloudProjectIds = new Set<string>();
 
-  const persistProject = (): void => {
+  const syncProjectToCloudNow = async (includeChatHistory = false): Promise<void> => {
+    if (!import.meta.client || !cloudStorageEnabled.value) {
+      return;
+    }
+    const snapshot = project.value;
+    const shouldIncludeChat = includeChatHistory || !syncedCloudProjectIds.has(snapshot.id);
+    isSyncingCloud.value = true;
+    try {
+      await upsertCloudProject(snapshot, shouldIncludeChat);
+      syncedCloudProjectIds.add(snapshot.id);
+    } catch {
+      // Cloud sync is best-effort; localStorage remains authoritative fallback
+    } finally {
+      isSyncingCloud.value = false;
+    }
+  };
+
+  const scheduleCloudSync = (includeChatHistory = false): void => {
+    if (!import.meta.client || !cloudStorageEnabled.value) {
+      return;
+    }
+    if (cloudSyncTimer) {
+      clearTimeout(cloudSyncTimer);
+    }
+    cloudSyncTimer = setTimeout(() => {
+      cloudSyncTimer = null;
+      void syncProjectToCloudNow(includeChatHistory);
+    }, 800);
+  };
+
+  const syncNewMessagesToCloud = (messages: IChatMessage[]): void => {
+    if (!import.meta.client || !cloudStorageEnabled.value || messages.length === 0) {
+      return;
+    }
+    const currentId = project.value.id;
+    if (!syncedCloudProjectIds.has(currentId)) {
+      void syncProjectToCloudNow(true);
+      return;
+    }
+    void (async () => {
+      try {
+        await upsertCloudProject(project.value, false);
+        await appendCloudProjectMessages(currentId, messages);
+      } catch {
+        // Fallback to full upsert if project was removed remotely
+        try {
+          await upsertCloudProject(project.value, true);
+          syncedCloudProjectIds.add(currentId);
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+    })();
+  };
+
+  const persistProject = (options?: { skipCloudSync?: boolean; includeChatHistory?: boolean }): void => {
     if (!import.meta.client) {
       return;
     }
     project.value.updatedAt = new Date().toISOString();
-    try {
-      window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(project.value));
-    } catch {
-      // Ignore storage quota errors
+    const candidates = [
+      project.value,
+      pruneProjectSnapshots(project.value, 5),
+      pruneProjectSnapshots(project.value, 1),
+    ];
+    for (const candidate of candidates) {
+      try {
+        window.localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(candidate));
+        break;
+      } catch {
+        // Retry with fewer persisted snapshots if storage quota is exceeded
+      }
     }
+    if (!options?.skipCloudSync) {
+      scheduleCloudSync(Boolean(options?.includeChatHistory));
+    }
+  };
+
+  const refreshCloudProjects = async (): Promise<void> => {
+    if (!import.meta.client || !cloudStorageEnabled.value) {
+      return;
+    }
+    try {
+      const res = await listCloudProjects(1, 30);
+      cloudProjects.value = res.list;
+      for (const item of res.list) {
+        syncedCloudProjectIds.add(item.id);
+      }
+    } catch {
+      // Ignore transient list errors
+    }
+  };
+
+  const initCloudStorage = async (): Promise<void> => {
+    if (!import.meta.client) {
+      return;
+    }
+    try {
+      const status = await fetchCloudStorageStatus();
+      cloudStorageEnabled.value = Boolean(status.configured);
+      if (cloudStorageEnabled.value) {
+        await refreshCloudProjects();
+      }
+    } catch {
+      cloudStorageEnabled.value = false;
+    }
+  };
+
+  const openCloudProject = async (projectId: string): Promise<void> => {
+    const detail = await fetchCloudProjectDetail(projectId);
+    project.value = detail;
+    syncedCloudProjectIds.add(detail.id);
+    activeSceneIndex.value = 0;
+    uploadedSvg.value = null;
+    workspaceView.value = 'workspace';
+    persistProject({ skipCloudSync: true });
+  };
+
+  const deleteCloudProject = async (projectId: string): Promise<void> => {
+    await removeCloudProject(projectId);
+    syncedCloudProjectIds.delete(projectId);
+    cloudProjects.value = cloudProjects.value.filter((item) => item.id !== projectId);
+  };
+
+  const saveArtifactToCloud = async (options: {
+    file: Blob;
+    filename: string;
+    format: string;
+    visibility?: 'HIDDEN' | 'PUBLIC';
+  }): Promise<IProjectArtifactRef & { shareUrl: string }> => {
+    if (!cloudStorageEnabled.value) {
+      throw new Error('服务端尚未配置云端存储（PRAXIS_FILE_TOKEN）。');
+    }
+    const uploaded = await uploadCloudArtifact({
+      projectId: project.value.id,
+      file: options.file,
+      filename: options.filename,
+      format: options.format,
+      visibility: options.visibility ?? 'PUBLIC',
+    });
+    const existing = Array.isArray(project.value.artifacts) ? project.value.artifacts : [];
+    project.value.artifacts = [uploaded, ...existing.filter((a) => a.fileId !== uploaded.fileId)].slice(
+      0,
+      30,
+    );
+    persistProject({ skipCloudSync: true });
+    await syncProjectToCloudNow(false);
+    void refreshCloudProjects();
+    return uploaded;
   };
 
   const visibleScenes = computed<ISceneItem[]>(() => {
@@ -178,7 +394,7 @@ export const useProjectStore = defineStore('project', () => {
     const nextNum = project.value.scenes.length + 1;
     const newScene: ISceneItem = {
       id: `scene-${Date.now()}`,
-      title: `0${nextNum} · 新增分镜`,
+      title: `${String(nextNum).padStart(2, '0')} · 新增分镜`,
       durationMs: DEFAULT_SCENE_DURATION_MS,
       transition: 'fade',
       subtitle: '在这里填写本幕的解说旁白字幕...',
@@ -260,12 +476,19 @@ export const useProjectStore = defineStore('project', () => {
     persistProject();
   };
 
-  const appendChatMessage = (message: Omit<IChatMessage, 'id' | 'createdAt'>): void => {
+  const appendChatMessage = (message: Omit<IChatMessage, 'id' | 'createdAt'>): string => {
+    const id = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     project.value.chatHistory.push({
       ...message,
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id,
       createdAt: new Date().toISOString(),
     });
+    return id;
+  };
+
+  const cancelGeneration = (): void => {
+    activeAbortController?.abort();
+    activeAbortController = null;
   };
 
   const generateFromPrompt = async (options: IGeneratePromptOptions): Promise<string> => {
@@ -275,18 +498,36 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     const llmStore = useLlmStore();
+    const shouldUseRealLlm = llmStore.hasActiveCredentials;
+
+    if (!shouldUseRealLlm && !llmStore.settings.useDemoFallback) {
+      throw new Error('当前未配置 API Key，请先在右上角“API 配置”中填写密钥或开启演示引擎。');
+    }
+
+    const controller = new AbortController();
+    activeAbortController = controller;
+
+    const prevView = workspaceView.value;
+    const prevProject = options.startFreshProject ? project.value : null;
+    const isFreshProject = Boolean(options.startFreshProject);
+    const priorChatHistory = isFreshProject ? [] : project.value.chatHistory.slice();
+
+    if (isFreshProject) {
+      project.value = createBlankProject(
+        trimmedPrompt.slice(0, 28),
+        project.value.mode,
+        project.value.aspectRatio,
+        project.value.background,
+        project.value.stylePreset,
+      );
+      activeSceneIndex.value = 0;
+    }
+
     workspaceView.value = 'workspace';
-    const priorChatHistory = project.value.chatHistory.slice();
-    appendChatMessage({ role: 'user', content: trimmedPrompt });
+    const pendingUserMsgId = appendChatMessage({ role: 'user', content: trimmedPrompt });
     isGenerating.value = true;
 
     try {
-      const shouldUseRealLlm = llmStore.hasActiveCredentials;
-
-      if (!shouldUseRealLlm && !llmStore.settings.useDemoFallback) {
-        throw new Error('当前未配置 API Key，请先在右上角“API 配置”中填写密钥或开启演示引擎。');
-      }
-
       if (project.value.mode === 'svg') {
         let nextSvg = '';
         let summaryText = '';
@@ -300,19 +541,22 @@ export const useProjectStore = defineStore('project', () => {
           const userContent = uploadedSvg.value
             ? `${trimmedPrompt}\n\n[STATIC_SVG_TO_ANIMATE]\n${uploadedSvg.value}`
             : trimmedPrompt;
+          const promptWithContext = isFreshProject
+            ? userContent
+            : `${userContent}\n\n[CURRENT_SVG]\n${activeScene.value.svgMarkup}`;
 
-          const response = await requestLlmGeneration({
-            provider: llmStore.settings.provider,
-            model: llmStore.settings.model,
-            baseUrl: llmStore.settings.baseUrl,
-            apiKey: llmStore.sessionApiKey,
-            systemPrompt,
-            messages: buildConversationMessages(
-              priorChatHistory,
-              `${userContent}\n\n[CURRENT_SVG]\n${activeScene.value.svgMarkup}`,
-            ),
-            temperature: 0.45,
-          });
+          const response = await requestLlmGeneration(
+            {
+              provider: llmStore.settings.provider,
+              model: llmStore.settings.model,
+              baseUrl: llmStore.settings.baseUrl,
+              apiKey: llmStore.sessionApiKey,
+              systemPrompt,
+              messages: buildConversationMessages(priorChatHistory, promptWithContext),
+              temperature: 0.45,
+            },
+            controller.signal,
+          );
           nextSvg = parseSingleSvgResponse(response.content);
           summaryText = `已通过 ${llmStore.settings.model} 生成矢量 SVG 动效。`;
         } else {
@@ -326,6 +570,9 @@ export const useProjectStore = defineStore('project', () => {
             '已使用内置演示引擎生成矢量动效（配置 OpenAI / Claude / Gemini API Key 后可解锁完整 AI 自由绘图）。';
         }
 
+        if (isFreshProject) {
+          project.value.title = trimmedPrompt.slice(0, 28);
+        }
         project.value.scenes[0] = {
           ...project.value.scenes[0],
           title: trimmedPrompt.slice(0, 24),
@@ -338,7 +585,8 @@ export const useProjectStore = defineStore('project', () => {
           content: summaryText,
           snapshotScenes: cloneScenes(project.value.scenes),
         });
-        persistProject();
+        persistProject({ skipCloudSync: true });
+        syncNewMessagesToCloud(project.value.chatHistory.slice(-2));
         return summaryText;
       }
 
@@ -355,18 +603,21 @@ export const useProjectStore = defineStore('project', () => {
             1,
             true,
           );
-          const response = await requestLlmGeneration({
-            provider: llmStore.settings.provider,
-            model: llmStore.settings.model,
-            baseUrl: llmStore.settings.baseUrl,
-            apiKey: llmStore.sessionApiKey,
-            systemPrompt,
-            messages: buildConversationMessages(
-              priorChatHistory,
-              `修改指令：${trimmedPrompt}\n当前分镜标题：${current.title}\n当前字幕：${current.subtitle}\n当前 SVG：\n${current.svgMarkup}`,
-            ),
-            temperature: 0.4,
-          });
+          const response = await requestLlmGeneration(
+            {
+              provider: llmStore.settings.provider,
+              model: llmStore.settings.model,
+              baseUrl: llmStore.settings.baseUrl,
+              apiKey: llmStore.sessionApiKey,
+              systemPrompt,
+              messages: buildConversationMessages(
+                priorChatHistory,
+                `修改指令：${trimmedPrompt}\n当前分镜标题：${current.title}\n当前字幕：${current.subtitle}\n当前 SVG：\n${current.svgMarkup}`,
+              ),
+              temperature: 0.4,
+            },
+            controller.signal,
+          );
           updatedScene = parseSingleSceneJsonResponse(
             response.content,
             project.value.stylePreset,
@@ -394,7 +645,8 @@ export const useProjectStore = defineStore('project', () => {
           content: summaryText,
           snapshotScenes: cloneScenes(project.value.scenes),
         });
-        persistProject();
+        persistProject({ skipCloudSync: true });
+        syncNewMessagesToCloud(project.value.chatHistory.slice(-2));
         return summaryText;
       }
 
@@ -410,15 +662,25 @@ export const useProjectStore = defineStore('project', () => {
           options.sceneCount,
           false,
         );
-        const response = await requestLlmGeneration({
-          provider: llmStore.settings.provider,
-          model: llmStore.settings.model,
-          baseUrl: llmStore.settings.baseUrl,
-          apiKey: llmStore.sessionApiKey,
-          systemPrompt,
-          messages: buildConversationMessages(priorChatHistory, trimmedPrompt),
-          temperature: 0.5,
-        });
+        const storyboardContext =
+          !isFreshProject && project.value.scenes.length > 0
+            ? buildMultiSceneContextSummary(project.value.scenes)
+            : '';
+        const promptWithContext = storyboardContext
+          ? `${trimmedPrompt}\n\n${storyboardContext}`
+          : trimmedPrompt;
+        const response = await requestLlmGeneration(
+          {
+            provider: llmStore.settings.provider,
+            model: llmStore.settings.model,
+            baseUrl: llmStore.settings.baseUrl,
+            apiKey: llmStore.sessionApiKey,
+            systemPrompt,
+            messages: buildConversationMessages(priorChatHistory, promptWithContext),
+            temperature: 0.5,
+          },
+          controller.signal,
+        );
         const parsed = parseMultiSceneResponse(
           response.content,
           project.value.stylePreset,
@@ -447,9 +709,30 @@ export const useProjectStore = defineStore('project', () => {
         content: resultSummary,
         snapshotScenes: cloneScenes(project.value.scenes),
       });
-      persistProject();
+      persistProject({ skipCloudSync: true });
+      syncNewMessagesToCloud(project.value.chatHistory.slice(-2));
       return resultSummary;
+    } catch (err) {
+      if (prevProject) {
+        project.value = prevProject;
+        workspaceView.value = prevView;
+        activeSceneIndex.value = 0;
+      } else {
+        project.value.chatHistory = project.value.chatHistory.filter(
+          (msg) => msg.id !== pendingUserMsgId,
+        );
+      }
+      if (
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        throw new Error('已取消本次生成');
+      }
+      throw err;
     } finally {
+      if (activeAbortController === controller) {
+        activeAbortController = null;
+      }
       isGenerating.value = false;
     }
   };
@@ -472,6 +755,14 @@ export const useProjectStore = defineStore('project', () => {
     isGenerating,
     uploadedSvg,
     isExportModalOpen,
+    cloudStorageEnabled,
+    cloudProjects,
+    isSyncingCloud,
+    initCloudStorage,
+    refreshCloudProjects,
+    openCloudProject,
+    deleteCloudProject,
+    saveArtifactToCloud,
     enterWorkspace,
     enterLanding,
     loadTemplate,
@@ -490,6 +781,7 @@ export const useProjectStore = defineStore('project', () => {
     setUploadedSvg,
     restoreSnapshot,
     generateFromPrompt,
+    cancelGeneration,
     openExportModal,
     closeExportModal,
   };

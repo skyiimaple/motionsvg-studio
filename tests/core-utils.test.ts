@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { computeFrameWaitMs } from '@/utils/export-engine';
+import { buildStandaloneHtmlPlayer, computeFrameWaitMs } from '@/utils/export-engine';
 import {
   buildConversationMessages,
+  buildMultiSceneContextSummary,
   parseMultiSceneResponse,
   parseSingleSceneJsonResponse,
   parseSingleSvgResponse,
 } from '@/utils/llm-prompts';
-import { sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
+import {
+  MAX_UPLOADED_SVG_BYTES,
+  sanitizeSvgMarkup,
+  validateUploadedSvgFile,
+} from '@/utils/svg-sanitizer';
 
 describe('sanitizeSvgMarkup', () => {
   it('strips dangerous tags, event handlers, and javascript URIs', () => {
@@ -38,6 +43,59 @@ describe('sanitizeSvgMarkup', () => {
     const fallback = sanitizeSvgMarkup('plain text without svg');
     assert.match(fallback, /^<svg\b/);
     assert.match(fallback, /Empty SVG/);
+  });
+
+  it('strips meta/base, dangerous CSS, vbscript/data-svg URIs, external use, and dangerous animations', () => {
+    const dirty = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">',
+      '<meta http-equiv="refresh" content="0;url=https://evil.test" />',
+      '<base href="https://evil.test/" />',
+      '<style>@import url("https://evil.test/x.css"); @keyframes spin { from { opacity: 0; } to { opacity: 1; } } .box { fill: url(#grad); background: url(https://evil.test/bg.png); }</style>',
+      '<rect style="fill: url(#grad); behavior: expression(alert(1)); background: javascript:alert(2);" />',
+      '<a href="vbscript:msgbox(1)" xlink:href="data:image/svg+xml,<svg/>"><circle r="5" /></a>',
+      '<use href="https://evil.test/icon.svg#x" />',
+      '<use href="#local-icon" />',
+      '<set attributeName="href" to="javascript:alert(3)" />',
+      '<animate attributeName="xlink:href" values="javascript:alert(4)" />',
+      '</svg>',
+    ].join('');
+
+    const cleaned = sanitizeSvgMarkup(dirty);
+    assert.doesNotMatch(cleaned, /<meta\b/i);
+    assert.doesNotMatch(cleaned, /<base\b/i);
+    assert.doesNotMatch(cleaned, /@import/i);
+    assert.doesNotMatch(cleaned, /https:\/\/evil\.test/i);
+    assert.doesNotMatch(cleaned, /expression\(/i);
+    assert.doesNotMatch(cleaned, /javascript:/i);
+    assert.doesNotMatch(cleaned, /vbscript:/i);
+    assert.doesNotMatch(cleaned, /data:image\/svg\+xml/i);
+    assert.doesNotMatch(cleaned, /<set\b/i);
+    assert.doesNotMatch(cleaned, /<animate\b/i);
+    assert.match(cleaned, /@keyframes spin/);
+    assert.match(cleaned, /url\(#grad\)/);
+    assert.match(cleaned, /<use href="#local-icon"/);
+  });
+});
+
+describe('validateUploadedSvgFile', () => {
+  it('accepts valid SVG, rejects oversized file, and rejects non-SVG text', () => {
+    const valid = validateUploadedSvgFile(
+      { name: 'logo.svg', size: 120 },
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+    );
+    assert.equal(valid.ok, true);
+    if (valid.ok) {
+      assert.match(valid.svg, /<circle/);
+    }
+
+    const oversized = validateUploadedSvgFile(
+      { name: 'huge.svg', size: MAX_UPLOADED_SVG_BYTES + 1 },
+      '<svg></svg>',
+    );
+    assert.equal(oversized.ok, false);
+
+    const invalid = validateUploadedSvgFile({ name: 'bad.svg', size: 20 }, 'not an svg file');
+    assert.equal(invalid.ok, false);
   });
 });
 
@@ -146,5 +204,76 @@ describe('computeFrameWaitMs', () => {
     assert.equal(computeFrameWaitMs(0, interval, 1000, 1015), 27);
     assert.equal(computeFrameWaitMs(1, interval, 1000, 1060), 23);
     assert.equal(computeFrameWaitMs(2, interval, 1000, 1200), 0);
+  });
+});
+
+describe('buildStandaloneHtmlPlayer', () => {
+  it('escapes malicious title and includes transition and playback controls', () => {
+    const html = buildStandaloneHtmlPlayer({
+      id: 'proj-test',
+      title: 'Demo </title><script>alert(1)</script>',
+      description: '',
+      mode: 'video',
+      aspectRatio: '16:9',
+      background: 'dark-grid',
+      stylePreset: 'editorial-diagram',
+      updatedAt: new Date().toISOString(),
+      chatHistory: [],
+      scenes: [
+        {
+          id: 's1',
+          title: '01 · Scene',
+          durationMs: 4000,
+          transition: 'slide-left',
+          subtitle: '测试字幕',
+          stylePreset: 'editorial-diagram',
+          svgMarkup: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><g/></svg>',
+        },
+      ],
+    });
+
+    assert.doesNotMatch(html, /<\/title><script>alert\(1\)<\/script>/i);
+    assert.match(html, /&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+    assert.match(html, /"transition":"slide-left"/);
+    assert.match(html, /id="prevBtn"/);
+    assert.match(html, /id="toggleBtn"/);
+    assert.match(html, /id="nextBtn"/);
+    assert.match(html, /id="replayBtn"/);
+  });
+});
+
+describe('buildMultiSceneContextSummary', () => {
+  it('includes scene metadata and respects maxChars budget', () => {
+    const bigSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><text>${'x'.repeat(2000)}</text></svg>`;
+    const summary = buildMultiSceneContextSummary(
+      [
+        {
+          id: 's1',
+          title: '01 · 开场',
+          durationMs: 4000,
+          transition: 'fade',
+          subtitle: '第一幕字幕',
+          stylePreset: 'editorial-diagram',
+          svgMarkup: bigSvg,
+        },
+        {
+          id: 's2',
+          title: '02 · 结尾',
+          durationMs: 5000,
+          transition: 'zoom',
+          subtitle: '第二幕字幕',
+          stylePreset: 'editorial-diagram',
+          svgMarkup: bigSvg,
+        },
+      ],
+      600,
+    );
+
+    assert.match(summary, /\[CURRENT_STORYBOARD\]/);
+    assert.match(summary, /01 · 开场/);
+    assert.match(summary, /第一幕字幕/);
+    assert.match(summary, /02 · 结尾/);
+    assert.match(summary, /zoom/);
+    assert.ok(summary.length <= 600);
   });
 });

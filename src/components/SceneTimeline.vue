@@ -26,8 +26,10 @@
             <VInput
               type="number"
               size="sm"
-              :model-value="projectStore.activeScene.durationMs / 1000"
-              @update:model-value="handleDurationUpdate"
+              :model-value="durationDraft"
+              @update:model-value="handleDurationInput"
+              @blur="commitDurationDraft"
+              @keydown.enter="commitDurationDraft"
             />
           </div>
         </label>
@@ -119,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import {
   VButton,
   VIconButton,
@@ -144,6 +147,15 @@ interface ISceneTimelineProps {
 const props = defineProps<ISceneTimelineProps>();
 const projectStore = useProjectStore();
 
+const durationDraft = ref<string>(String(projectStore.activeScene.durationMs / 1000));
+
+watch(
+  () => projectStore.activeScene.durationMs,
+  (ms) => {
+    durationDraft.value = String(ms / 1000);
+  },
+);
+
 const transitionOptions: VSelectOption[] = SCENE_TRANSITION_LIST.map((tr) => ({
   label: tr.label,
   value: tr.id,
@@ -161,10 +173,29 @@ const handleSubtitleUpdate = (val: string): void => {
   projectStore.updateScene(projectStore.activeSceneIndex, { subtitle: val });
 };
 
-const handleDurationUpdate = (val: string): void => {
+const handleDurationInput = (val: string): void => {
+  durationDraft.value = val;
+  if (!val.trim()) return;
   const seconds = Number(val);
-  if (Number.isNaN(seconds)) return;
+  if (!Number.isFinite(seconds) || seconds < 1.5 || seconds > 15) return;
+  projectStore.updateScene(projectStore.activeSceneIndex, {
+    durationMs: Math.round(seconds * 1000),
+  });
+};
+
+const commitDurationDraft = (): void => {
+  const trimmed = durationDraft.value.trim();
+  if (!trimmed) {
+    durationDraft.value = String(projectStore.activeScene.durationMs / 1000);
+    return;
+  }
+  const seconds = Number(trimmed);
+  if (!Number.isFinite(seconds)) {
+    durationDraft.value = String(projectStore.activeScene.durationMs / 1000);
+    return;
+  }
   const clampedMs = Math.max(1500, Math.min(15000, Math.round(seconds * 1000)));
+  durationDraft.value = String(clampedMs / 1000);
   projectStore.updateScene(projectStore.activeSceneIndex, { durationMs: clampedMs });
 };
 

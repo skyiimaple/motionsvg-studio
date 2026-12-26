@@ -6,13 +6,15 @@ import {
   isAiProviderEnabled,
   type VAiProviderConfig,
 } from 'vork-ui';
-import type {
-  BuiltinLlmProviderType,
-  ILlmServerStatus,
-  ILlmSettings,
-  LlmProviderType,
+import {
+  PRAXIS_FREE_PROVIDER_ID,
+  type BuiltinLlmProviderType,
+  type ILlmServerStatus,
+  type ILlmSettings,
+  type IPraxisFreeStatus,
+  type LlmProviderType,
 } from '@/types/llm';
-import { fetchServerLlmStatus } from '@/api/llm-client';
+import { fetchServerLlmConfig } from '@/api/llm-client';
 
 const SETTINGS_STORAGE_KEY = 'motionsvg_llm_settings_v2';
 
@@ -24,9 +26,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'gpt-4o', label: 'GPT-4o', enabled: true, tags: ['推荐'] },
-      { id: 'gpt-4.1', label: 'GPT-4.1', enabled: true },
-      { id: 'o4-mini', label: 'o4-mini', enabled: true, tags: ['推理'] },
+      { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', enabled: true, tags: ['推荐'] },
+      { id: 'gpt-6-astra', label: 'GPT-6 Astra', enabled: true, tags: ['推理'] },
+      { id: 'gpt-6-luna', label: 'GPT-6 Luna', enabled: true, tags: ['快速'] },
     ],
   },
   {
@@ -36,9 +38,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4', enabled: true, tags: ['推荐'] },
-      { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet', enabled: true },
-      { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku', enabled: true, tags: ['快速'] },
+      { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', enabled: true, tags: ['推荐'] },
+      { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', enabled: true, tags: ['推理'] },
+      { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', enabled: true, tags: ['快速'] },
     ],
   },
   {
@@ -48,9 +50,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', enabled: true, tags: ['推荐'] },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', enabled: true },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', enabled: true },
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', enabled: true, tags: ['推荐'] },
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon', enabled: true, tags: ['推理'] },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', enabled: true, tags: ['快速'] },
     ],
   },
   {
@@ -60,9 +62,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'kimi-k2-0711-preview', label: 'Kimi K2', enabled: true, tags: ['推荐'] },
-      { id: 'moonshot-v1-auto', label: 'Moonshot v1 Auto', enabled: true },
-      { id: 'moonshot-v1-32k', label: 'Moonshot v1 32K', enabled: true },
+      { id: 'kimi-k3.1-pro', label: 'Kimi K3.1 Pro', enabled: true, tags: ['推荐'] },
+      { id: 'kimi-k3.1-pro-highspeed', label: 'Kimi K3.1 Pro Highspeed', enabled: true, tags: ['快速'] },
+      { id: 'kimi-k3', label: 'Kimi K3', enabled: true },
     ],
   },
   {
@@ -72,9 +74,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'glm-4.5', label: 'GLM-4.5', enabled: true, tags: ['推荐'] },
-      { id: 'glm-4-plus', label: 'GLM-4-Plus', enabled: true },
-      { id: 'glm-4-flash', label: 'GLM-4-Flash', enabled: true, tags: ['快速'] },
+      { id: 'glm-5.4', label: 'GLM-5.4', enabled: true, tags: ['推荐'] },
+      { id: 'glm-5.3', label: 'GLM-5.3', enabled: true, tags: ['推理'] },
+      { id: 'glm-5.3-flash', label: 'GLM-5.3 Flash', enabled: true, tags: ['快速'] },
     ],
   },
   {
@@ -84,8 +86,8 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'deepseek-chat', label: 'DeepSeek Chat', enabled: true, tags: ['推荐'] },
-      { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner', enabled: true, tags: ['推理'] },
+      { id: 'deepseek-flash', label: 'DeepSeek V4.1 Flash', enabled: true, tags: ['推荐'] },
+      { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', enabled: true, tags: ['推理'] },
     ],
   },
   {
@@ -95,9 +97,9 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     apiKey: '',
     enabled: true,
     models: [
-      { id: 'qwen-plus', label: 'Qwen Plus', enabled: true, tags: ['推荐'] },
-      { id: 'qwen-max', label: 'Qwen Max', enabled: true },
-      { id: 'qwen-turbo', label: 'Qwen Turbo', enabled: true, tags: ['快速'] },
+      { id: 'qwen3.7-plus', label: 'Qwen 3.7 Plus', enabled: true, tags: ['推荐'] },
+      { id: 'qwen4-max', label: 'Qwen 4 Max', enabled: true, tags: ['推理'] },
+      { id: 'qwen3.7-flash', label: 'Qwen 3.7 Flash', enabled: true, tags: ['快速'] },
     ],
   },
 ];
@@ -119,11 +121,33 @@ const DEFAULT_SERVER_STATUS: ILlmServerStatus = {
   qwen: false,
 };
 
+const DEFAULT_PRAXIS_FREE_STATUS: IPraxisFreeStatus = {
+  configured: false,
+  defaultModelId: '',
+  models: [],
+};
+
+const buildPraxisFreeProvider = (status: IPraxisFreeStatus): VAiProviderConfig => ({
+  id: PRAXIS_FREE_PROVIDER_ID,
+  name: 'Praxis 免费通道 (Free)',
+  baseUrl: '',
+  apiKey: '',
+  enabled: true,
+  models: status.models.map((item) => ({
+    id: item.id,
+    label: item.label,
+    enabled: true,
+    tags: item.id === status.defaultModelId ? ['免费', '默认'] : ['免费'],
+  })),
+});
+
 const stripApiKeys = (list: readonly VAiProviderConfig[]): VAiProviderConfig[] => {
-  return cloneAiProviderConfigs(list).map((provider) => ({
-    ...provider,
-    apiKey: '',
-  }));
+  return cloneAiProviderConfigs(list)
+    .filter((provider) => provider.id !== PRAXIS_FREE_PROVIDER_ID)
+    .map((provider) => ({
+      ...provider,
+      apiKey: '',
+    }));
 };
 
 const mergeWithDefaultProviders = (saved: readonly VAiProviderConfig[]): VAiProviderConfig[] => {
@@ -139,7 +163,7 @@ const mergeWithDefaultProviders = (saved: readonly VAiProviderConfig[]): VAiProv
 
 const resolveDefaultModelId = (provider: VAiProviderConfig | undefined): string => {
   if (!provider) {
-    return 'gpt-4o';
+    return 'gpt-6.1-sol';
   }
   const enabledModel = provider.models.find((item) => isAiManagedModelEnabled(item));
   return enabledModel?.id ?? provider.models[0]?.id ?? '';
@@ -193,6 +217,7 @@ export const useLlmStore = defineStore('llm', () => {
   const activeModelByProvider = ref<Record<string, string>>(initial.activeModelByProvider);
   const useDemoFallback = ref<boolean>(initial.useDemoFallback);
   const serverStatus = ref<ILlmServerStatus>({ ...DEFAULT_SERVER_STATUS });
+  const praxisFree = ref<IPraxisFreeStatus>({ ...DEFAULT_PRAXIS_FREE_STATUS });
   const isSettingsOpen = ref<boolean>(false);
 
   const persistSettings = (): void => {
@@ -244,6 +269,9 @@ export const useLlmStore = defineStore('llm', () => {
   });
 
   const isProviderServerConfigured = (providerId: string): boolean => {
+    if (providerId === PRAXIS_FREE_PROVIDER_ID) {
+      return praxisFree.value.configured;
+    }
     if (providerId in serverStatus.value) {
       return serverStatus.value[providerId as BuiltinLlmProviderType];
     }
@@ -265,16 +293,44 @@ export const useLlmStore = defineStore('llm', () => {
     return !hasActiveCredentials.value && useDemoFallback.value;
   });
 
+  const syncPraxisFreeProvider = (nextFree: IPraxisFreeStatus): void => {
+    praxisFree.value = nextFree;
+    const withoutFree = providers.value.filter((item) => item.id !== PRAXIS_FREE_PROVIDER_ID);
+
+    if (nextFree.configured && nextFree.models.length > 0) {
+      const freeProvider = buildPraxisFreeProvider(nextFree);
+      providers.value = [freeProvider, ...withoutFree];
+      const savedFreeModel = activeModelByProvider.value[PRAXIS_FREE_PROVIDER_ID];
+      if (!savedFreeModel || !nextFree.models.some((item) => item.id === savedFreeModel)) {
+        activeModelByProvider.value = {
+          ...activeModelByProvider.value,
+          [PRAXIS_FREE_PROVIDER_ID]: nextFree.defaultModelId,
+        };
+      }
+      // Auto-select Praxis Free when the currently active provider has no credentials
+      if (!hasActiveCredentials.value) {
+        activeProviderId.value = PRAXIS_FREE_PROVIDER_ID;
+      }
+      return;
+    }
+
+    providers.value = withoutFree;
+    if (activeProviderId.value === PRAXIS_FREE_PROVIDER_ID) {
+      activeProviderId.value = withoutFree[0]?.id ?? DEFAULT_PROVIDERS[0].id;
+    }
+  };
+
   const loadServerStatus = async (): Promise<void> => {
     if (!import.meta.client) {
       return;
     }
     try {
-      const status = await fetchServerLlmStatus();
+      const config = await fetchServerLlmConfig();
       serverStatus.value = {
         ...DEFAULT_SERVER_STATUS,
-        ...status,
+        ...config.providers,
       };
+      syncPraxisFreeProvider(config.praxisFree ?? { ...DEFAULT_PRAXIS_FREE_STATUS });
     } catch {
       // Keep default false flags if offline
     }

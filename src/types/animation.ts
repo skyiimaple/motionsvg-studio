@@ -37,6 +37,35 @@ export interface IChatMessage {
   snapshotScenes?: ISceneItem[];
 }
 
+export interface IProjectArtifactRef {
+  fileId: number;
+  format: string;
+  name: string;
+  sizeBytes: number;
+  visibility: 'HIDDEN' | 'PUBLIC';
+  contentPath: string;
+  libraryPath?: string | null;
+  shareUrl?: string;
+  createdAt: string;
+}
+
+export interface ICloudProjectSummary {
+  id: string;
+  ownerKey: string;
+  title: string;
+  description: string;
+  mode: ProjectModeType;
+  aspectRatio: AspectRatioType;
+  background: StageBackgroundType;
+  stylePreset: StylePresetIdType;
+  sceneCount: number;
+  artifactCount: number;
+  messageCount: number;
+  artifacts: IProjectArtifactRef[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface IAnimationProject {
   id: string;
   title: string;
@@ -47,6 +76,7 @@ export interface IAnimationProject {
   stylePreset: StylePresetIdType;
   scenes: ISceneItem[];
   chatHistory: IChatMessage[];
+  artifacts?: IProjectArtifactRef[];
   updatedAt: string;
 }
 

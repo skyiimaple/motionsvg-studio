@@ -130,7 +130,9 @@
           :streaming="projectStore.isGenerating"
           :rows="4"
           send-label="生成动效"
+          stop-label="停止生成"
           @submit="handleSubmitPrompt"
+          @stop="projectStore.cancelGeneration()"
         >
           <template #toolbar-left>
             <span class="shortcut-hint">Enter 发送 · Shift+Enter 换行</span>
@@ -165,7 +167,11 @@ import { STYLE_PRESETS } from '@/constants/style-presets';
 import { useToast } from '@/composables/use-toast';
 import { useProjectStore } from '@/store/project-store';
 import { copyToClipboard } from '@/utils/export-engine';
-import { extractSvgLayers, toggleSvgLayerVisibility } from '@/utils/svg-sanitizer';
+import {
+  extractSvgLayers,
+  toggleSvgLayerVisibility,
+  validateUploadedSvgFile,
+} from '@/utils/svg-sanitizer';
 
 defineOptions({
   name: 'PromptSidebar',
@@ -190,6 +196,22 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const chatHistoryRef = ref<HTMLElement | null>(null);
 const codeDraft = ref<string>(projectStore.activeScene.svgMarkup);
 let debounceTimer = 0;
+let skipNextCodeSync = false;
+
+const isParsableSvgDraft = (raw: string): boolean => {
+  const trimmed = raw.trim();
+  if (!trimmed || !/<svg\b[\s\S]*<\/svg>/i.test(trimmed)) {
+    return false;
+  }
+  if (typeof DOMParser === 'undefined') {
+    return true;
+  }
+  const doc = new DOMParser().parseFromString(trimmed, 'image/svg+xml');
+  if (doc.querySelector('parsererror')) {
+    return false;
+  }
+  return Boolean(doc.documentElement && doc.documentElement.tagName.toLowerCase() === 'svg');
+};
 
 const sidebarTabs: VTabItem[] = [
   { label: 'AI 创作', value: 'ai', icon: 'wand-sparkles' },
@@ -208,7 +230,7 @@ const sceneCountOptions: VSelectOption[] = [
 ];
 
 const showQuickPrompts = computed<boolean>(() => {
-  return projectStore.project.chatHistory.length <= 1;
+  return projectStore.project.chatHistory.length <= 2;
 });
 
 const quickPromptItems = computed<VAiPromptItem[]>(() => {
@@ -247,7 +269,19 @@ const svgLayers = computed<ISvgLayerInfo[]>(() => {
 watch(
   () => projectStore.activeScene.svgMarkup,
   (nextSvg) => {
+    if (skipNextCodeSync) {
+      skipNextCodeSync = false;
+      return;
+    }
     codeDraft.value = nextSvg;
+  },
+);
+
+watch(
+  () => projectStore.activeSceneIndex,
+  () => {
+    skipNextCodeSync = false;
+    codeDraft.value = projectStore.activeScene.svgMarkup;
   },
 );
 
@@ -275,9 +309,14 @@ const handleSvgFileSelected = async (event: Event): Promise<void> => {
   const file = input.files?.[0];
   if (!file) return;
   const content = await file.text();
-  projectStore.setUploadedSvg(content);
-  pushToast(`已载入静态 SVG：${file.name}`, 'info');
+  const validated = validateUploadedSvgFile(file, content);
   input.value = '';
+  if (!validated.ok) {
+    pushToast(validated.error, 'error');
+    return;
+  }
+  projectStore.setUploadedSvg(validated.svg);
+  pushToast(`已载入静态 SVG：${file.name}`, 'info');
 };
 
 const handleQuickPromptSelect = (item: VAiPromptItem): void => {
@@ -317,6 +356,10 @@ const applyCodeChanges = (): void => {
 const scheduleDebouncedApply = (): void => {
   window.clearTimeout(debounceTimer);
   debounceTimer = window.setTimeout(() => {
+    if (!isParsableSvgDraft(codeDraft.value)) {
+      return;
+    }
+    skipNextCodeSync = true;
     projectStore.updateSceneMarkup(projectStore.activeSceneIndex, codeDraft.value);
   }, 550);
 };

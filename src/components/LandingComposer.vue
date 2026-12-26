@@ -59,7 +59,9 @@
             :streaming="projectStore.isGenerating"
             :rows="5"
             send-label="开始创作"
+            stop-label="停止生成"
             @submit="handleSubmitPrompt"
+            @stop="projectStore.cancelGeneration()"
           >
             <template #toolbar-left>
               <div class="composer-pills">
@@ -279,7 +281,7 @@ import { SHOWCASE_TEMPLATES, TEMPLATE_CATEGORIES } from '@/constants/templates';
 import { useToast } from '@/composables/use-toast';
 import { useLlmStore } from '@/store/llm-store';
 import { useProjectStore } from '@/store/project-store';
-import { toSvgDataUrl } from '@/utils/svg-sanitizer';
+import { toSvgDataUrl, validateUploadedSvgFile } from '@/utils/svg-sanitizer';
 
 defineOptions({
   name: 'LandingComposer',
@@ -547,9 +549,14 @@ const handleSvgFileSelected = async (event: Event): Promise<void> => {
   const file = input.files?.[0];
   if (!file) return;
   const content = await file.text();
-  projectStore.setUploadedSvg(content);
-  pushToast(`已载入静态 SVG：${file.name}`, 'info');
+  const validated = validateUploadedSvgFile(file, content);
   input.value = '';
+  if (!validated.ok) {
+    pushToast(validated.error, 'error');
+    return;
+  }
+  projectStore.setUploadedSvg(validated.svg);
+  pushToast(`已载入静态 SVG：${file.name}`, 'info');
 };
 
 const handleQuickPromptSelect = (item: VAiPromptItem): void => {
@@ -596,6 +603,7 @@ const handleSubmitPrompt = async (submittedText?: string): Promise<void> => {
       prompt,
       sceneCount: targetSceneCount.value,
       refineActiveSceneOnly: false,
+      startFreshProject: true,
     });
     pushToast(summary, 'success');
   } catch (err) {

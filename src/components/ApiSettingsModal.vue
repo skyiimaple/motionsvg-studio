@@ -12,7 +12,10 @@
           <div class="provider-extra-panel">
             <div class="provider-extra-row">
               <div class="provider-extra-meta">
-                <VBadge v-if="llmStore.isProviderServerConfigured(provider.id)" tone="success">
+                <VBadge v-if="provider.id === PRAXIS_FREE_PROVIDER_ID" tone="success">
+                  Praxis 免费网关已就绪（服务端托管与限额，无需填写 Key）
+                </VBadge>
+                <VBadge v-else-if="llmStore.isProviderServerConfigured(provider.id)" tone="success">
                   .env 密钥已就绪（优先使用）
                 </VBadge>
                 <VBadge v-else> 未检测到 .env 密钥，将使用页面临时密钥 </VBadge>
@@ -93,6 +96,7 @@ import {
 import { testLlmConnection } from '@/api/llm-client';
 import { useToast } from '@/composables/use-toast';
 import { useLlmStore } from '@/store/llm-store';
+import { PRAXIS_FREE_PROVIDER_ID } from '@/types/llm';
 
 defineOptions({
   name: 'ApiSettingsModal',

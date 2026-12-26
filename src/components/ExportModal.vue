@@ -25,6 +25,16 @@
             <VButton size="sm" variant="primary" icon="download" @click="handleDownloadSvg">
               下载 .svg
             </VButton>
+            <VButton
+              v-if="projectStore.cloudStorageEnabled"
+              size="sm"
+              variant="outline"
+              icon="link"
+              :loading="uploadingFormat === 'svg'"
+              @click="handleSaveSvgToCloud"
+            >
+              保存并复制链接
+            </VButton>
           </div>
         </VCard>
 
@@ -36,6 +46,16 @@
           <div class="option-actions">
             <VButton size="sm" variant="primary" icon="download" @click="handleDownloadHtml">
               下载 .html
+            </VButton>
+            <VButton
+              v-if="projectStore.cloudStorageEnabled"
+              size="sm"
+              variant="outline"
+              icon="link"
+              :loading="uploadingFormat === 'html'"
+              @click="handleSaveHtmlToCloud"
+            >
+              保存并复制链接
             </VButton>
           </div>
         </VCard>
@@ -51,6 +71,16 @@
             </VButton>
             <VButton size="sm" variant="primary" icon="download" @click="handleDownloadVue">
               下载 .vue
+            </VButton>
+            <VButton
+              v-if="projectStore.cloudStorageEnabled"
+              size="sm"
+              variant="outline"
+              icon="link"
+              :loading="uploadingFormat === 'vue'"
+              @click="handleSaveVueToCloud"
+            >
+              保存并复制链接
             </VButton>
           </div>
         </VCard>
@@ -97,12 +127,38 @@
             取消渲染
           </VButton>
           <VButton
+            v-if="projectStore.cloudStorageEnabled"
+            variant="outline"
+            icon="link"
+            :loading="isExporting && uploadAfterMediaExport"
+            :disabled="isExporting && !uploadAfterMediaExport"
+            @click="handleStartMediaExport(true)"
+          >
+            {{ isExporting && uploadAfterMediaExport ? '正在渲染并上传...' : '渲染并保存到云端' }}
+          </VButton>
+          <VButton
             variant="primary"
             icon="download"
-            :loading="isExporting"
-            @click="handleStartMediaExport"
+            :loading="isExporting && !uploadAfterMediaExport"
+            :disabled="isExporting && uploadAfterMediaExport"
+            @click="handleStartMediaExport(false)"
           >
-            {{ isExporting ? '正在逐帧渲染...' : '开始渲染并下载' }}
+            {{ isExporting && !uploadAfterMediaExport ? '正在逐帧渲染...' : '开始渲染并下载' }}
+          </VButton>
+        </div>
+      </div>
+
+      <div v-if="savedArtifacts.length > 0" class="cloud-artifacts">
+        <div class="cloud-artifacts-title">已保存到云端的分享链接</div>
+        <div v-for="item in savedArtifacts" :key="item.fileId" class="cloud-artifact-row">
+          <span class="cloud-artifact-name">{{ item.name }}</span>
+          <VButton
+            size="sm"
+            variant="outline"
+            icon="copy"
+            @click="handleCopyArtifactUrl(item.shareUrl || item.contentPath)"
+          >
+            复制链接
           </VButton>
         </div>
       </div>
@@ -111,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import {
   VButton,
   VCard,
@@ -146,9 +202,13 @@ const { pushToast } = useToast();
 
 const activeTab = ref<'code' | 'media'>('code');
 const isExporting = ref<boolean>(false);
+const uploadAfterMediaExport = ref<boolean>(false);
+const uploadingFormat = ref<string | null>(null);
 const exportProgress = ref<number>(0);
 const exportLabel = ref<string>('准备就绪');
 let abortController: AbortController | null = null;
+
+const savedArtifacts = computed(() => projectStore.project.artifacts ?? []);
 
 const exportTabs: VTabItem[] = [
   { label: '矢量与前端代码', value: 'code', icon: 'code-xml' },
@@ -222,8 +282,53 @@ const handleDownloadVue = (): void => {
   pushToast('已下载 Vue 3 组件文件', 'success');
 };
 
-const handleStartMediaExport = async (): Promise<void> => {
+const saveTextArtifactToCloud = async (
+  format: 'svg' | 'html' | 'vue',
+  content: string,
+  mimeType: string,
+): Promise<void> => {
+  uploadingFormat.value = format;
+  try {
+    const blob = new Blob([content], { type: mimeType });
+    const uploaded = await projectStore.saveArtifactToCloud({
+      file: blob,
+      filename: getSafeFilename(format),
+      format,
+      visibility: 'PUBLIC',
+    });
+    await copyToClipboard(uploaded.shareUrl);
+    pushToast(`已保存 .${format} 到云端并复制分享链接`, 'success');
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '云端保存失败';
+    pushToast(message, 'error');
+  } finally {
+    uploadingFormat.value = null;
+  }
+};
+
+const handleSaveSvgToCloud = async (): Promise<void> => {
+  const safeSvg = sanitizeSvgMarkup(projectStore.activeScene.svgMarkup);
+  await saveTextArtifactToCloud('svg', safeSvg, 'image/svg+xml;charset=utf-8');
+};
+
+const handleSaveHtmlToCloud = async (): Promise<void> => {
+  const html = buildStandaloneHtmlPlayer(projectStore.project);
+  await saveTextArtifactToCloud('html', html, 'text/html;charset=utf-8');
+};
+
+const handleSaveVueToCloud = async (): Promise<void> => {
+  const vueCode = buildVueComponentCode(projectStore.activeScene.svgMarkup);
+  await saveTextArtifactToCloud('vue', vueCode, 'text/plain;charset=utf-8');
+};
+
+const handleCopyArtifactUrl = async (url: string): Promise<void> => {
+  await copyToClipboard(url);
+  pushToast('分享链接已复制到剪贴板', 'success');
+};
+
+const handleStartMediaExport = async (saveToCloud = false): Promise<void> => {
   isExporting.value = true;
+  uploadAfterMediaExport.value = saveToCloud;
   exportProgress.value = 1;
   exportLabel.value = '正在初始化离屏渲染舞台...';
   abortController = new AbortController();
@@ -238,13 +343,27 @@ const handleStartMediaExport = async (): Promise<void> => {
       },
       abortController.signal,
     );
-    downloadBlobFile(getSafeFilename(mediaOptions.format), blob);
-    pushToast(`${mediaOptions.format.toUpperCase()} 导出成功`, 'success');
+    const filename = getSafeFilename(mediaOptions.format);
+    if (saveToCloud) {
+      exportLabel.value = '正在上传到云端文件库...';
+      const uploaded = await projectStore.saveArtifactToCloud({
+        file: blob,
+        filename,
+        format: mediaOptions.format,
+        visibility: 'PUBLIC',
+      });
+      await copyToClipboard(uploaded.shareUrl);
+      pushToast(`${mediaOptions.format.toUpperCase()} 已保存到云端并复制分享链接`, 'success');
+    } else {
+      downloadBlobFile(filename, blob);
+      pushToast(`${mediaOptions.format.toUpperCase()} 导出成功`, 'success');
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : '导出失败';
     pushToast(message, 'error');
   } finally {
     isExporting.value = false;
+    uploadAfterMediaExport.value = false;
     abortController = null;
   }
 };
@@ -269,6 +388,7 @@ const handleCancelExport = (): void => {
 
 .option-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: $space-2;
 }
 
@@ -293,6 +413,35 @@ const handleCancelExport = (): void => {
 .media-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: $space-2;
+}
+
+.cloud-artifacts {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding-top: $space-3;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.cloud-artifacts-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.cloud-artifact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.cloud-artifact-name {
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

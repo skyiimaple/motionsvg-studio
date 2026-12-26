@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="pick-one 动态架构与数据流解说">
+  <title>pick-one 动态架构与数据流解说</title>
+  <style>
+    .act { opacity: 0; }
+    @keyframes act-0 { 0%, 46.667% { opacity: 1; } 50.000%, 99.6% { opacity: 0; } 100% { opacity: 1; } }
+    @keyframes act-1 { 0%, 50.000% { opacity: 0; } 53.333%, 96.667% { opacity: 1; } 100.000%, 100% { opacity: 0; } }
+  </style>
+  <rect width="1280" height="720" fill="#FAF9F6"/>
+  <g class="act act-0" style="animation: act-0 9.6s linear infinite;">
+    <svg x="0" y="0" width="1280" height="720" viewBox="0 0 1280 720">
+      
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  @keyframes vFadeUp { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes vFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes vDash { to { stroke-dashoffset: -24; } }
+  @keyframes vPulse { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(2.1); opacity: 0; } }
+  @keyframes vBar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  .v-up-1 { animation: vFadeUp 0.55s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-2 { animation: vFadeUp 0.55s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-3 { animation: vFadeUp 0.55s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-4 { animation: vFadeUp 0.55s 0.44s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-in { animation: vFadeIn 0.6s ease-out both; }
+  .v-flow { animation: vDash 1.6s linear infinite; }
+  .v-pulse { transform-box: fill-box; transform-origin: center; animation: vPulse 2.2s ease-out infinite; }
+  .v-bar { transform-box: fill-box; transform-origin: left center; animation: vBar 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .v-up-1, .v-up-2, .v-up-3, .v-up-4, .v-in, .v-flow, .v-pulse, .v-bar { animation: none; }
+  }
+</style>
+  
+  <defs>
+    <pattern id="ve11-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="0.9" fill="#D6D3CD" opacity="0.65" />
+    </pattern>
+    <filter id="ve11-sh" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#18181B" flood-opacity="0.05" />
+    </filter>
+    <marker id="ve11-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706" />
+    </marker>
+    <marker id="ve11-arr-ui" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E3A8A" />
+    </marker>
+    <marker id="ve11-arr-api" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#EA580C" />
+    </marker>
+    <marker id="ve11-arr-ws" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#15803D" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAF9F6" />
+  <rect width="1280" height="720" fill="url(#ve11-grid)" />
+  <rect x="0" y="0" width="1280" height="4" fill="#D97706" />
+  <g><g>
+      <rect x="64.0" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="114.1" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">全景</text>
+    </g>
+  <g>
+      <rect x="169.2" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="219.3" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-ui</text>
+    </g>
+  <g>
+      <rect x="274.4" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="324.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">praxis</text>
+    </g>
+  <g>
+      <rect x="379.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="429.6" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-admin</text>
+    </g>
+  <g>
+      <rect x="484.7" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="534.8" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-blog</text>
+    </g>
+  <g>
+      <rect x="589.9" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="640.0" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-tool</text>
+    </g>
+  <g>
+      <rect x="695.1" y="26" width="100.2" height="4" rx="2" fill="#D97706" />
+      <text x="745.2" y="47" text-anchor="middle" fill="#18181B" font-size="10.5" font-weight="700">pick-one</text>
+    </g>
+  <g>
+      <rect x="800.3" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="850.4" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">motionsvg</text>
+    </g>
+  <g>
+      <rect x="905.5" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="955.5" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">wisp</text>
+    </g>
+  <g>
+      <rect x="1010.6" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1060.7" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">agent-daily</text>
+    </g>
+  <g>
+      <rect x="1115.8" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1165.9" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">总结</text>
+    </g></g>
+  <g class="v-up-1">
+    <rect x="64" y="76" width="128" height="24" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.1" />
+    <text x="128" y="92" text-anchor="middle" fill="#D97706" font-size="10.5" font-weight="800" class="mono">MINI PROGRAM</text>
+    <rect x="1100" y="78" width="108" height="24" rx="12" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.2" />
+      <text x="1154" y="94" text-anchor="middle" fill="#EA580C" font-size="11" font-weight="700">praxis API</text>
+    <text x="64" y="138" fill="#18181B" font-size="33" font-weight="800" letter-spacing="-0.4">pick-one：解耦后的纯前端小程序</text>
+    <text x="64" y="162" fill="#52525B" font-size="14">Taro 4.3 + Vue 3 微信小程序（选一个就好），Eat What / Verdict / Answers 三页协同</text>
+  </g>
+  <g class="v-up-2">
+        <rect x="64.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="82.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">页面与组件</text>
+        <g filter="url(#ve11-sh)">
+            <rect x="80.0" y="216" width="328.0" height="92" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+            <rect x="92.0" y="227" width="48" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="116.0" y="238.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">TAB 1</text>
+            <text x="92.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">Eat What (index)</text>
+            <text x="92.0" y="295" fill="#52525B" font-size="11.5">定位 · 餐馆抽取 · VoteBoard</text>
+          </g>
+      <g filter="url(#ve11-sh)">
+            <rect x="80.0" y="322" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="92.0" y="333" width="48" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="116.0" y="344.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">TAB 2</text>
+            <text x="92.0" y="368" fill="#18181B" font-size="15.5" font-weight="700">Verdict</text>
+            <text x="92.0" y="401" fill="#52525B" font-size="11.5">硬币 / 转盘 · use-verdict</text>
+          </g>
+      <g filter="url(#ve11-sh)">
+            <rect x="80.0" y="428" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="92.0" y="439" width="46" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="115.0" y="450.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">PAGE</text>
+            <text x="92.0" y="474" fill="#18181B" font-size="15.5" font-weight="700">Answers &amp; 组件</text>
+            <text x="92.0" y="507" fill="#52525B" font-size="11.5">DecisionEgg · DiceBoard · Toast</text>
+          </g>
+      </g>
+      <path id="ve11-link-0" d="M 424.0 364 L 460.0 364" stroke="#D97706" stroke-width="2.2" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve11-arr)" />
+             <circle r="3.4" fill="#D97706"><animateMotion dur="2s" begin="0.0s" repeatCount="indefinite"><mpath href="#ve11-link-0" /></animateMotion></circle>
+  <g class="v-up-3">
+        <rect x="460.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="478.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">业务与内联共享层</text>
+        <g filter="url(#ve11-sh)">
+            <rect x="476.0" y="216" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="488.0" y="227" width="46" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="511.0" y="238.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">LIB</text>
+            <text x="488.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">src/lib/*</text>
+            <text x="488.0" y="295" fill="#52525B" font-size="11.5">api · dice · vote · verdict-jev</text>
+          </g>
+      <g filter="url(#ve11-sh)">
+            <rect x="476.0" y="322" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="488.0" y="333" width="54.8" height="16" rx="4" fill="#15803D" fill-opacity="0.12" />
+            <text x="515.4" y="344.5" text-anchor="middle" fill="#15803D" font-size="9" font-weight="700">INLINE</text>
+            <text x="488.0" y="368" fill="#18181B" font-size="15.5" font-weight="700">src/shared/*</text>
+            <text x="488.0" y="401" fill="#52525B" font-size="11.5">types · format · food · taste</text>
+          </g>
+      <g filter="url(#ve11-sh)">
+            <rect x="476.0" y="428" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="488.0" y="439" width="48" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="512.0" y="450.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">STORE</text>
+            <text x="488.0" y="474" fill="#18181B" font-size="15.5" font-weight="700">本地偏好与统计</text>
+            <text x="488.0" y="507" fill="#52525B" font-size="11.5">prefs · decision-stats（仅本地）</text>
+          </g>
+      </g>
+      <path id="ve11-link-1" d="M 820.0 364 L 856.0 364" stroke="#D97706" stroke-width="2.2" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve11-arr)" />
+             <circle r="3.4" fill="#D97706"><animateMotion dur="2s" begin="0.4s" repeatCount="indefinite"><mpath href="#ve11-link-1" /></animateMotion></circle>
+  <g class="v-up-4">
+        <rect x="856.0" y="178" width="360.0" height="376" rx="12" fill="#F4F4F1" stroke="#D6D3CD" stroke-width="1" />
+        <text x="874.0" y="201" fill="#3F3F46" font-size="11.5" font-weight="700" letter-spacing="0.4">端能力与后端</text>
+        <g filter="url(#ve11-sh)">
+            <rect x="872.0" y="216" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="884.0" y="227" width="46" height="16" rx="4" fill="#EA580C" fill-opacity="0.12" />
+            <text x="907.0" y="238.5" text-anchor="middle" fill="#EA580C" font-size="9" font-weight="700">API</text>
+            <text x="884.0" y="262" fill="#18181B" font-size="15.5" font-weight="700">praxis /api/v1</text>
+            <text x="884.0" y="295" fill="#52525B" font-size="11.5">eat-what/* · jev/evaluate</text>
+          </g>
+      <g filter="url(#ve11-sh)">
+            <rect x="872.0" y="322" width="328.0" height="92" rx="8" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+            <rect x="884.0" y="333" width="48" height="16" rx="4" fill="#D97706" fill-opacity="0.12" />
+            <text x="908.0" y="344.5" text-anchor="middle" fill="#D97706" font-size="9" font-weight="700">WEAPP</text>
+            <text x="884.0" y="368" fill="#18181B" font-size="15.5" font-weight="700">微信原生能力</text>
+            <text x="884.0" y="401" fill="#52525B" font-size="11.5">定位、存储与页面分享</text>
+          </g>
+      </g>
+      
+  <g class="v-up-4"><g filter="url(#ve11-sh)">
+        <rect x="64" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="64" y="578" width="4" height="74" rx="2" fill="#D97706" />
+        <text x="84" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">PLATFORM</text>
+        <text x="84" y="635" fill="#18181B" font-size="19.5" font-weight="800">WeChat Taro 4.3</text>
+      </g>
+  <g filter="url(#ve11-sh)">
+        <rect x="356" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="356" y="578" width="4" height="74" rx="2" fill="#D97706" />
+        <text x="376" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">SHARED</text>
+        <text x="376" y="635" fill="#18181B" font-size="19.5" font-weight="800">内联 src/shared/</text>
+      </g>
+  <g filter="url(#ve11-sh)">
+        <rect x="648" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="648" y="578" width="4" height="74" rx="2" fill="#D97706" />
+        <text x="668" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">PAGES</text>
+        <text x="668" y="635" fill="#18181B" font-size="19.5" font-weight="800">Eat / Verdict / Answers</text>
+      </g>
+  <g filter="url(#ve11-sh)">
+        <rect x="940" y="578" width="272" height="74" rx="10" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <rect x="940" y="578" width="4" height="74" rx="2" fill="#D97706" />
+        <text x="960" y="605" fill="#71717A" font-size="10.5" font-weight="700" class="mono">BACKEND</text>
+        <text x="960" y="635" fill="#18181B" font-size="19.5" font-weight="800">直连 praxis</text>
+      </g></g>
+
+    </svg>
+    <rect x="64" y="668" width="1152" height="36" rx="8" fill="rgba(24,24,27,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+    <text x="640" y="691" text-anchor="middle" fill="#FAF9F6" font-size="13" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">pick-one（MINI PROGRAM）：已移除 eat-what-core / eat-what-shared 多余包，通用规则直接内联在 src/shared/，干净直连 praxis。</text>
+  </g>
+  <g class="act act-1" style="animation: act-1 9.6s linear infinite;">
+    <svg x="0" y="0" width="1280" height="720" viewBox="0 0 1280 720">
+      
+  <style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Helvetica, Arial, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  @keyframes vFadeUp { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes vFadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes vDash { to { stroke-dashoffset: -24; } }
+  @keyframes vPulse { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(2.1); opacity: 0; } }
+  @keyframes vBar { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  .v-up-1 { animation: vFadeUp 0.55s 0.04s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-2 { animation: vFadeUp 0.55s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-3 { animation: vFadeUp 0.55s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-up-4 { animation: vFadeUp 0.55s 0.44s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .v-in { animation: vFadeIn 0.6s ease-out both; }
+  .v-flow { animation: vDash 1.6s linear infinite; }
+  .v-pulse { transform-box: fill-box; transform-origin: center; animation: vPulse 2.2s ease-out infinite; }
+  .v-bar { transform-box: fill-box; transform-origin: left center; animation: vBar 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .v-up-1, .v-up-2, .v-up-3, .v-up-4, .v-in, .v-flow, .v-pulse, .v-bar { animation: none; }
+  }
+</style>
+  
+  <defs>
+    <pattern id="ve12-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="0.9" fill="#D6D3CD" opacity="0.65" />
+    </pattern>
+    <filter id="ve12-sh" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#18181B" flood-opacity="0.05" />
+    </filter>
+    <marker id="ve12-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706" />
+    </marker>
+    <marker id="ve12-arr-ui" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1E3A8A" />
+    </marker>
+    <marker id="ve12-arr-api" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#EA580C" />
+    </marker>
+    <marker id="ve12-arr-ws" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#15803D" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAF9F6" />
+  <rect width="1280" height="720" fill="url(#ve12-grid)" />
+  <rect x="0" y="0" width="1280" height="4" fill="#D97706" />
+  <g><g>
+      <rect x="64.0" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="114.1" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">全景</text>
+    </g>
+  <g>
+      <rect x="169.2" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="219.3" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-ui</text>
+    </g>
+  <g>
+      <rect x="274.4" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="324.5" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">praxis</text>
+    </g>
+  <g>
+      <rect x="379.5" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="429.6" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-admin</text>
+    </g>
+  <g>
+      <rect x="484.7" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="534.8" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-blog</text>
+    </g>
+  <g>
+      <rect x="589.9" y="26" width="100.2" height="4" rx="2" fill="#18181B" />
+      <text x="640.0" y="47" text-anchor="middle" fill="#3F3F46" font-size="10.5" font-weight="500">vork-tool</text>
+    </g>
+  <g>
+      <rect x="695.1" y="26" width="100.2" height="4" rx="2" fill="#D97706" />
+      <text x="745.2" y="47" text-anchor="middle" fill="#18181B" font-size="10.5" font-weight="700">pick-one</text>
+    </g>
+  <g>
+      <rect x="800.3" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="850.4" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">motionsvg</text>
+    </g>
+  <g>
+      <rect x="905.5" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="955.5" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">wisp</text>
+    </g>
+  <g>
+      <rect x="1010.6" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1060.7" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">agent-daily</text>
+    </g>
+  <g>
+      <rect x="1115.8" y="26" width="100.2" height="4" rx="2" fill="#E7E5E0" />
+      <text x="1165.9" y="47" text-anchor="middle" fill="#A1A1AA" font-size="10.5" font-weight="500">总结</text>
+    </g></g>
+  <g class="v-up-1">
+    <text x="64" y="96" fill="#D97706" font-size="12" font-weight="800" class="mono">PICK-ONE · EXECUTION FLOW</text>
+    <text x="64" y="138" fill="#18181B" font-size="33" font-weight="800" letter-spacing="-0.4">从位置决策到 Jev 解读的轻量链路</text>
+    <text x="64" y="166" fill="#52525B" font-size="14">前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 praxis 代理完成。</text>
+  </g>
+  <g class="v-up-2" filter="url(#ve12-sh)">
+        <rect x="64.0" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="64.0" y="198" width="265.5" height="5" rx="2.5" fill="#0369A1" />
+        <text x="84.0" y="232" fill="#0369A1" font-size="11" font-weight="800" class="mono">STEP 01</text>
+        <text x="84.0" y="274" fill="#18181B" font-size="20" font-weight="800">用户发起</text>
+        <text x="84.0" y="308" fill="#52525B" font-size="13">选位置 / 抛硬币 / 转盘抽取</text>
+        <rect x="84.0" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="84.0" y="356" width="225.5" height="6" rx="3" fill="#0369A1" />
+      </g>
+      <path id="ve12-fl-0" d="M 329.5 296 L 359.5 296" stroke="#0369A1" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve12-arr)" />
+             <circle r="3.5" fill="#0369A1"><animateMotion dur="1.8s" begin="0.00s" repeatCount="indefinite"><mpath href="#ve12-fl-0" /></animateMotion></circle>
+  <g class="v-up-3" filter="url(#ve12-sh)">
+        <rect x="359.5" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="359.5" y="198" width="265.5" height="5" rx="2.5" fill="#15803D" />
+        <text x="379.5" y="232" fill="#15803D" font-size="11" font-weight="800" class="mono">STEP 02</text>
+        <text x="379.5" y="274" fill="#18181B" font-size="20" font-weight="800">本地过滤</text>
+        <text x="379.5" y="308" fill="#52525B" font-size="13">src/shared/ 纯规则筛选与格式化</text>
+        <rect x="379.5" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="379.5" y="356" width="225.5" height="6" rx="3" fill="#15803D" />
+      </g>
+      <path id="ve12-fl-1" d="M 625.0 296 L 655.0 296" stroke="#15803D" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve12-arr)" />
+             <circle r="3.5" fill="#15803D"><animateMotion dur="1.8s" begin="0.35s" repeatCount="indefinite"><mpath href="#ve12-fl-1" /></animateMotion></circle>
+  <g class="v-up-4" filter="url(#ve12-sh)">
+        <rect x="655.0" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="655.0" y="198" width="265.5" height="5" rx="2.5" fill="#EA580C" />
+        <text x="675.0" y="232" fill="#EA580C" font-size="11" font-weight="800" class="mono">STEP 03</text>
+        <text x="675.0" y="274" fill="#18181B" font-size="20" font-weight="800">请求 praxis</text>
+        <text x="675.0" y="308" fill="#52525B" font-size="13">HTTPS 调用 eat-what 或 jev</text>
+        <rect x="675.0" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="675.0" y="356" width="225.5" height="6" rx="3" fill="#EA580C" />
+      </g>
+      <path id="ve12-fl-2" d="M 920.5 296 L 950.5 296" stroke="#EA580C" stroke-width="2.4" stroke-dasharray="5 4" class="v-flow" marker-end="url(#ve12-arr)" />
+             <circle r="3.5" fill="#EA580C"><animateMotion dur="1.8s" begin="0.70s" repeatCount="indefinite"><mpath href="#ve12-fl-2" /></animateMotion></circle>
+  <g class="v-up-4" filter="url(#ve12-sh)">
+        <rect x="950.5" y="198" width="265.5" height="196" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.2" />
+        <rect x="950.5" y="198" width="265.5" height="5" rx="2.5" fill="#18181B" />
+        <text x="970.5" y="232" fill="#18181B" font-size="11" font-weight="800" class="mono">STEP 04</text>
+        <text x="970.5" y="274" fill="#18181B" font-size="20" font-weight="800">结果与彩蛋</text>
+        <text x="970.5" y="308" fill="#52525B" font-size="13">展示解读文案并记录本地次数</text>
+        <rect x="970.5" y="356" width="225.5" height="6" rx="3" fill="#E7E5E0" />
+        <rect class="v-bar" x="970.5" y="356" width="225.5" height="6" rx="3" fill="#18181B" />
+      </g>
+      
+  <text x="64" y="430" fill="#71717A" font-size="11" font-weight="700" letter-spacing="0.8">核心工程亮点</text>
+  <g class="v-up-4"><g filter="url(#ve12-sh)">
+        <rect x="64.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="88.0" cy="482" r="4.5" fill="#D97706" />
+        <text x="102.0" y="488" fill="#18181B" font-size="17" font-weight="700">彻底告别跨仓包依赖</text>
+        <line x1="86.0" y1="508" x2="410.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="86.0" y="542" fill="#52525B" font-size="13.5">不再需要为了改一行类型去构建和发布 npm 包。</text>
+      </g>
+  <g filter="url(#ve12-sh)">
+        <rect x="456.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="480.0" cy="482" r="4.5" fill="#D97706" />
+        <text x="494.0" y="488" fill="#18181B" font-size="17" font-weight="700">隐私与 Key 隔离</text>
+        <line x1="478.0" y1="508" x2="802.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="478.0" y="542" fill="#52525B" font-size="13.5">彩蛋统计仅存微信本地，高德/LLM 密钥全部安全留在 praxis。</text>
+      </g>
+  <g filter="url(#ve12-sh)">
+        <rect x="848.0" y="450" width="368.0" height="176" rx="12" fill="#FFFFFF" stroke="#D6D3CD" stroke-width="1.1" />
+        <circle cx="872.0" cy="482" r="4.5" fill="#D97706" />
+        <text x="886.0" y="488" fill="#18181B" font-size="17" font-weight="700">切后台状态安全</text>
+        <line x1="870.0" y1="508" x2="1194.0" y2="508" stroke="#E7E5E0" stroke-width="1" />
+        <text x="870.0" y="542" fill="#52525B" font-size="13.5">动画防重入，切后台自动取消未完成结果，避免错乱回调。</text>
+      </g></g>
+
+    </svg>
+    <rect x="64" y="668" width="1152" height="36" rx="8" fill="rgba(24,24,27,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+    <text x="640" y="691" text-anchor="middle" fill="#FAF9F6" font-size="13" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, sans-serif">从位置决策到 Jev 解读的轻量链路：前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 praxis 代理完成。</text>
+  </g>
+</svg>

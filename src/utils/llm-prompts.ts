@@ -56,6 +56,63 @@ export const buildConversationMessages = (
   return [...recent, { role: 'user', content: currentText }];
 };
 
+export const buildMultiSceneContextSummary = (
+  scenes: ReadonlyArray<ISceneItem>,
+  maxChars = 12000,
+): string => {
+  if (scenes.length === 0) {
+    return '';
+  }
+
+  const header =
+    '[CURRENT_STORYBOARD]\nBelow are the current scenes. Keep unchanged scenes intact when applying targeted edits.\n';
+  const safeMax = Math.max(header.length, maxChars);
+  let remaining = safeMax - header.length;
+
+  const metaBlocks = scenes.map((scene, index) => {
+    return [
+      `Scene ${index + 1}:`,
+      `  title: ${scene.title}`,
+      `  durationMs: ${scene.durationMs}`,
+      `  transition: ${scene.transition}`,
+      `  subtitle: ${scene.subtitle}`,
+    ].join('\n');
+  });
+
+  const baseLength =
+    metaBlocks.reduce((sum, block) => sum + block.length, 0) + Math.max(0, scenes.length - 1) * 2;
+  const svgBudgetTotal = Math.max(0, remaining - baseLength - scenes.length * 16);
+  const perSceneSvgBudget = scenes.length > 0 ? Math.floor(svgBudgetTotal / scenes.length) : 0;
+
+  const lines: string[] = [];
+  for (let i = 0; i < scenes.length; i += 1) {
+    const scene = scenes[i];
+    let block = metaBlocks[i];
+    if (perSceneSvgBudget >= 80 && remaining > block.length) {
+      const rawSvg = scene.svgMarkup.trim();
+      const snippet =
+        rawSvg.length <= perSceneSvgBudget
+          ? rawSvg
+          : `${rawSvg.slice(0, perSceneSvgBudget - 15)}... [truncated]`;
+      block = `${block}\n  svgMarkup: ${snippet}`;
+    }
+    if (lines.length > 0) {
+      if (remaining <= 2) break;
+      remaining -= 2;
+    }
+    if (block.length > remaining) {
+      if (remaining > 15) {
+        lines.push(`${block.slice(0, remaining - 15)}... [truncated]`);
+      }
+      break;
+    }
+    lines.push(block);
+    remaining -= block.length;
+  }
+
+  return `${header}${lines.join('\n\n')}`;
+};
+
 export const buildSingleSvgSystemPrompt = (
   aspectRatio: AspectRatioType,
   stylePreset: StylePresetIdType,

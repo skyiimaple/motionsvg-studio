@@ -1,7 +1,12 @@
 import { createError, getRequestHeader, getRequestIP, readRawBody, type H3Event } from 'h3';
 import type { ILlmServerMessage, ILlmServerRequestBody } from './llm-provider';
+import {
+  checkPraxisFreeIpQuota,
+  checkPraxisFreeOrigin,
+  parseAllowedOriginsEnv,
+} from './praxis-free-guard';
 
-export const LLM_MAX_BODY_BYTES = 256 * 1024;
+export const LLM_MAX_BODY_BYTES = 512 * 1024;
 export const LLM_GENERATE_RATE_LIMIT = 30;
 export const LLM_TEST_RATE_LIMIT = 10;
 export const LLM_RATE_WINDOW_MS = 60_000;
@@ -21,8 +26,47 @@ const pruneRateBuckets = (now: number): void => {
   }
 };
 
+const resolveClientIp = (event: H3Event): string => {
+  const realIp = getRequestHeader(event, 'x-real-ip')?.trim();
+  return realIp || getRequestIP(event, { xForwardedFor: false }) || 'unknown';
+};
+
+const parsePositiveIntEnv = (name: string): number | undefined => {
+  const raw = Number((process.env[name] ?? '').trim());
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : undefined;
+};
+
+export const assertPraxisFreeGuard = (event: H3Event, bucket: 'generate' | 'test'): void => {
+  const origin = getRequestHeader(event, 'origin');
+  const referer = getRequestHeader(event, 'referer');
+  const allowedOrigins = parseAllowedOriginsEnv(process.env.PRAXIS_FREE_ALLOWED_ORIGINS);
+  const allowLocalhost = process.env.NODE_ENV !== 'production';
+
+  const originCheck = checkPraxisFreeOrigin(origin, referer, {
+    allowedOrigins,
+    allowLocalhost,
+  });
+  if (!originCheck.ok) {
+    throw createError({
+      statusCode: originCheck.statusCode ?? 403,
+      statusMessage: originCheck.message ?? '来源未被授权。',
+    });
+  }
+
+  const quotaCheck = checkPraxisFreeIpQuota(resolveClientIp(event), bucket, {
+    rpmLimit: parsePositiveIntEnv('PRAXIS_FREE_IP_RPM'),
+    dailyLimit: parsePositiveIntEnv('PRAXIS_FREE_IP_DAILY_LIMIT'),
+  });
+  if (!quotaCheck.ok) {
+    throw createError({
+      statusCode: quotaCheck.statusCode ?? 429,
+      statusMessage: quotaCheck.message ?? '免费通道请求过于频繁，请稍后再试。',
+    });
+  }
+};
+
 export const assertLlmRateLimit = (event: H3Event, bucket: string, limit: number): void => {
-  const ip = getRequestIP(event, { xForwardedFor: true }) || 'unknown';
+  const ip = resolveClientIp(event);
   const key = `${bucket}:${ip}`;
   const now = Date.now();
   pruneRateBuckets(now);
@@ -112,7 +156,7 @@ export const sanitizeLlmRequestBody = (body: ILlmServerRequestBody): ILlmServerR
     }
     return {
       role: item.role,
-      content: assertBoundedString(item.content, `messages[${index}].content`, 32_000),
+      content: assertBoundedString(item.content, `messages[${index}].content`, 120_000),
     };
   });
 

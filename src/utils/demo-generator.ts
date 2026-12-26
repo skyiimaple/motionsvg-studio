@@ -16,14 +16,54 @@ const escapeXml = (input: string): string => {
     .replace(/"/g, '&quot;');
 };
 
-const extractInnerSvg = (uploadedSvg: string): string => {
+const buildEmbeddedUploadedSvg = (
+  uploadedSvg: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): string => {
   const sanitized = sanitizeSvgMarkup(uploadedSvg);
-  if (typeof DOMParser === 'undefined') {
-    return '';
+  let viewBox = '0 0 1280 720';
+  let inner = '';
+
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(sanitized, 'image/svg+xml');
+    const root = doc.documentElement;
+    if (root && root.tagName.toLowerCase() === 'svg') {
+      const explicitViewBox = root.getAttribute('viewBox')?.trim();
+      if (explicitViewBox) {
+        viewBox = explicitViewBox;
+      } else {
+        const w = Number.parseFloat(root.getAttribute('width') ?? '');
+        const h = Number.parseFloat(root.getAttribute('height') ?? '');
+        if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+          viewBox = `0 0 ${w} ${h}`;
+        }
+      }
+      inner = root.innerHTML;
+    }
+  } else {
+    const openMatch = sanitized.match(/<svg\b([^>]*)>([\s\S]*)<\/svg>/i);
+    if (openMatch) {
+      const attrs = openMatch[1] ?? '';
+      inner = openMatch[2] ?? '';
+      const vbMatch = attrs.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
+      if (vbMatch?.[1]?.trim()) {
+        viewBox = vbMatch[1].trim();
+      } else {
+        const wMatch = attrs.match(/\bwidth\s*=\s*["']([0-9.]+)(?:px)?["']/i);
+        const hMatch = attrs.match(/\bheight\s*=\s*["']([0-9.]+)(?:px)?["']/i);
+        const w = wMatch ? Number.parseFloat(wMatch[1]) : Number.NaN;
+        const h = hMatch ? Number.parseFloat(hMatch[1]) : Number.NaN;
+        if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+          viewBox = `0 0 ${w} ${h}`;
+        }
+      }
+    }
   }
-  const doc = new DOMParser().parseFromString(sanitized, 'image/svg+xml');
-  const root = doc.documentElement;
-  return root ? root.innerHTML : '';
+
+  return `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${escapeXml(viewBox)}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
 };
 
 export const generateDemoSingleSvg = (
@@ -40,7 +80,10 @@ export const generateDemoSingleSvg = (
   const safePrompt = escapeXml(prompt.trim().slice(0, 32) || 'AI 矢量动效作品');
 
   if (uploadedSvg && uploadedSvg.trim()) {
-    const inner = extractInnerSvg(uploadedSvg);
+    const embedSize = Math.round(Math.min(ratio.width, ratio.height) * 0.52);
+    const embedX = Math.round(cx - embedSize / 2);
+    const embedY = Math.round(cy - 20 - embedSize / 2);
+    const embeddedSvg = buildEmbeddedUploadedSvg(uploadedSvg, embedX, embedY, embedSize, embedSize);
     return sanitizeSvgMarkup(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ratio.width} ${ratio.height}">
   <style>
     @keyframes uploadFloat {
@@ -62,7 +105,7 @@ export const generateDemoSingleSvg = (
   </style>
   <rect width="${ratio.width}" height="${ratio.height}" fill="${bgColor}" />
   <circle class="halo-ring" cx="${cx}" cy="${cy - 20}" r="190" fill="none" stroke="${secondary}" stroke-width="4" />
-  <g class="uploaded-wrap">${inner}</g>
+  <g class="uploaded-wrap">${embeddedSvg}</g>
   <text class="caption" x="${cx}" y="${ratio.height - 54}" text-anchor="middle" fill="${textColor}" font-size="22" font-family="sans-serif" font-weight="600">${safePrompt}</text>
 </svg>`);
   }

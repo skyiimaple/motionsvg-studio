@@ -1,0 +1,16 @@
+.git
+.github
+.nuxt
+.output
+.nitro
+.cache
+.data
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules
+dist
+deploy
+tests
+*.log

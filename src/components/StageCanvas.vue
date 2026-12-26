@@ -172,14 +172,26 @@ watch(
   },
 );
 
+watch(
+  () => props.playback.seekNonce.value,
+  () => {
+    postToStage({
+      type: 'SEEK',
+      timeMs: props.playback.currentPlaybackSlice.value.localTimeMs,
+    });
+    if (props.playback.isPlaying.value) {
+      postToStage({
+        type: 'PLAY',
+        rate: props.playback.playbackRate.value,
+      });
+    }
+  },
+);
+
 const handleScrubInput = (event: Event): void => {
   const target = event.target as HTMLInputElement;
   const ms = Number(target.value);
   props.playback.seekTo(ms);
-  postToStage({
-    type: 'SEEK',
-    timeMs: props.playback.currentPlaybackSlice.value.localTimeMs,
-  });
 };
 
 const handleRateChange = (val: SelectValue): void => {

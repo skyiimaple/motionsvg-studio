@@ -84,6 +84,15 @@ defineOptions({
 `;
 };
 
+const escapeHtml = (input: string): string => {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string => {
   const ratio = getAspectRatioSpec(project.aspectRatio);
   const bgFill = getBackgroundCanvasFill(project.background);
@@ -93,7 +102,8 @@ export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string =>
     scenesToExport.map((scene) => ({
       title: scene.title,
       durationMs: scene.durationMs,
-      subtitle: scene.subtitle,
+      transition: scene.transition,
+      subtitle: project.mode === 'video' ? scene.subtitle : '',
       svgMarkup: sanitizeSvgMarkup(scene.svgMarkup),
     })),
   ).replace(/<\/script>/gi, '<\\/script>');
@@ -103,7 +113,7 @@ export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string =>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${project.title} — MotionSVG Player</title>
+  <title>${escapeHtml(project.title)} — MotionSVG Player</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -130,6 +140,12 @@ export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string =>
       box-shadow: 0 24px 60px rgba(0,0,0,0.5);
     }
     .stage svg { width: 100%; height: 100%; display: block; }
+    .stage--enter-fade { animation: msFadeIn 320ms ease-out; }
+    .stage--enter-slide-left { animation: msSlideIn 320ms ease-out; }
+    .stage--enter-zoom { animation: msZoomIn 320ms ease-out; }
+    @keyframes msFadeIn { from { opacity: 0.2; } to { opacity: 1; } }
+    @keyframes msSlideIn { from { opacity: 0.4; transform: translateX(3%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes msZoomIn { from { opacity: 0.4; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
     .subtitle {
       position: absolute;
       left: 50%;
@@ -142,20 +158,25 @@ export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string =>
       font-size: 16px;
       text-align: center;
     }
-    .controls { display: flex; gap: 12px; align-items: center; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
     button {
-      padding: 8px 16px;
+      padding: 8px 14px;
       border-radius: 8px;
       border: 1px solid rgba(255,255,255,0.18);
       background: #1c2333;
       color: #f1f5f9;
       cursor: pointer;
     }
+    button:hover { background: #273047; }
+    #statusLabel { font-size: 14px; color: #cbd5e1; }
   </style>
 </head>
 <body>
   <div class="stage" id="stage"></div>
   <div class="controls">
+    <button id="prevBtn">上一幕</button>
+    <button id="toggleBtn">暂停</button>
+    <button id="nextBtn">下一幕</button>
     <button id="replayBtn">重播全部</button>
     <span id="statusLabel"></span>
   </div>
@@ -163,19 +184,80 @@ export const buildStandaloneHtmlPlayer = (project: IAnimationProject): string =>
     const scenes = ${serializedScenes};
     const stage = document.getElementById('stage');
     const statusLabel = document.getElementById('statusLabel');
+    const toggleBtn = document.getElementById('toggleBtn');
     let idx = 0;
     let timer = null;
+    let isPlaying = true;
+    let sceneStartedAt = 0;
+    let remainingMs = 4500;
+
+    function syncSvgPlayback(playing) {
+      if (typeof document.getAnimations === 'function') {
+        document.getAnimations().forEach((anim) => {
+          if (playing) anim.play();
+          else anim.pause();
+        });
+      }
+      const svg = stage.querySelector('svg');
+      if (svg) {
+        if (playing && typeof svg.unpauseAnimations === 'function') svg.unpauseAnimations();
+        else if (!playing && typeof svg.pauseAnimations === 'function') svg.pauseAnimations();
+      }
+    }
+
+    function scheduleNext(delayMs) {
+      clearTimeout(timer);
+      if (!isPlaying) return;
+      sceneStartedAt = Date.now();
+      remainingMs = Math.max(200, delayMs);
+      timer = setTimeout(() => showScene(idx + 1), remainingMs);
+    }
+
+    function applyTransition(tr) {
+      stage.classList.remove('stage--enter-fade', 'stage--enter-slide-left', 'stage--enter-zoom');
+      if (tr === 'fade' || tr === 'slide-left' || tr === 'zoom') {
+        void stage.offsetWidth;
+        stage.classList.add('stage--enter-' + tr);
+      }
+    }
+
     function showScene(i) {
-      idx = i % scenes.length;
+      idx = (i + scenes.length) % scenes.length;
       const scene = scenes[idx];
       stage.innerHTML = scene.svgMarkup + (scene.subtitle ? '<div class="subtitle"></div>' : '');
       const subEl = stage.querySelector('.subtitle');
       if (subEl) subEl.textContent = scene.subtitle;
+      applyTransition(scene.transition);
       statusLabel.textContent = (idx + 1) + ' / ' + scenes.length + ' · ' + scene.title;
-      clearTimeout(timer);
-      timer = setTimeout(() => showScene(idx + 1), scene.durationMs || 4500);
+      remainingMs = scene.durationMs || 4500;
+      syncSvgPlayback(isPlaying);
+      if (isPlaying) {
+        scheduleNext(remainingMs);
+      } else {
+        clearTimeout(timer);
+      }
     }
-    document.getElementById('replayBtn').addEventListener('click', () => showScene(0));
+
+    function setPlaying(nextPlaying) {
+      isPlaying = nextPlaying;
+      toggleBtn.textContent = isPlaying ? '暂停' : '播放';
+      syncSvgPlayback(isPlaying);
+      if (isPlaying) {
+        scheduleNext(remainingMs);
+      } else {
+        clearTimeout(timer);
+        remainingMs = Math.max(200, remainingMs - (Date.now() - sceneStartedAt));
+      }
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => showScene(idx - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => showScene(idx + 1));
+    toggleBtn.addEventListener('click', () => setPlaying(!isPlaying));
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      isPlaying = true;
+      toggleBtn.textContent = '暂停';
+      showScene(0);
+    });
     showScene(0);
   ${'<'}/script>
 </body>
@@ -453,7 +535,7 @@ export const exportProjectMedia = async (
         ctx.drawImage(img, 0, 0, width, height);
         ctx.restore();
 
-        if (options.includeSubtitles && scene.subtitle) {
+        if (options.includeSubtitles && project.mode === 'video' && scene.subtitle) {
           drawSubtitleBar(ctx, scene.subtitle, width, height);
         }
 

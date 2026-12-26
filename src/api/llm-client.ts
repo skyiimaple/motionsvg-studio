@@ -3,6 +3,7 @@ import type {
   ILlmGenerateResponse,
   ILlmServerStatus,
   ILlmTestResponse,
+  IServerLlmConfigResponse,
 } from '@/types/llm';
 
 const parseJsonError = async (response: Response): Promise<string> => {
@@ -18,22 +19,28 @@ const parseJsonError = async (response: Response): Promise<string> => {
   }
 };
 
-export const fetchServerLlmStatus = async (): Promise<ILlmServerStatus> => {
+export const fetchServerLlmConfig = async (): Promise<IServerLlmConfigResponse> => {
   const response = await fetch('/api/llm/config');
   if (!response.ok) {
     throw new Error(await parseJsonError(response));
   }
-  const data = (await response.json()) as { providers: ILlmServerStatus };
+  return (await response.json()) as IServerLlmConfigResponse;
+};
+
+export const fetchServerLlmStatus = async (): Promise<ILlmServerStatus> => {
+  const data = await fetchServerLlmConfig();
   return data.providers;
 };
 
 export const requestLlmGeneration = async (
   payload: ILlmGenerateRequest,
+  signal?: AbortSignal,
 ): Promise<ILlmGenerateResponse> => {
   const response = await fetch('/api/llm/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    signal,
   });
   if (!response.ok) {
     throw new Error(await parseJsonError(response));

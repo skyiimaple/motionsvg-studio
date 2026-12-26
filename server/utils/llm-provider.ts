@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createError } from 'h3';
 import { useRuntimeConfig } from '#imports';
@@ -11,6 +11,14 @@ import {
   type ILlmRuntimeSecrets,
   type LlmProviderServerType,
 } from './llm-target';
+import {
+  fetchPraxisFreeCatalog,
+  invokePraxisFreeModel,
+  PRAXIS_FREE_PROVIDER_ID,
+  PraxisGatewayError,
+  type IPraxisFreeStatus,
+  type IPraxisGatewayConfig,
+} from './praxis-gateway';
 
 export interface ILlmServerMessage {
   role: 'user' | 'assistant';
@@ -89,12 +97,22 @@ const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> =
   },
 };
 
+let cachedDotEnv: { mtimeMs: number | null; values: Record<string, string> } = {
+  mtimeMs: null,
+  values: {},
+};
+
 const parseDotEnvFile = (): Record<string, string> => {
   const envPath = join(process.cwd(), '.env');
   if (!existsSync(envPath)) {
+    cachedDotEnv = { mtimeMs: null, values: {} };
     return {};
   }
   try {
+    const mtimeMs = statSync(envPath).mtimeMs;
+    if (cachedDotEnv.mtimeMs === mtimeMs) {
+      return cachedDotEnv.values;
+    }
     const raw = readFileSync(envPath, 'utf8');
     const result: Record<string, string> = {};
     for (const line of raw.split(/\r?\n/)) {
@@ -118,6 +136,7 @@ const parseDotEnvFile = (): Record<string, string> => {
         result[key] = value;
       }
     }
+    cachedDotEnv = { mtimeMs, values: result };
     return result;
   } catch {
     return {};
@@ -148,6 +167,19 @@ const readRuntimeSecrets = (): ILlmRuntimeSecrets => {
     };
   }
   return secrets;
+};
+
+export const readPraxisGatewayConfig = (): IPraxisGatewayConfig => {
+  return {
+    apiBase: readServerEnvValue('PRAXIS_API_BASE', 'praxisApiBase'),
+    token: readServerEnvValue('PRAXIS_AI_TOKEN', 'praxisAiToken'),
+    freePlatform: readServerEnvValue('PRAXIS_FREE_PLATFORM', 'praxisFreePlatform'),
+    freeModel: readServerEnvValue('PRAXIS_FREE_MODEL', 'praxisFreeModel'),
+  };
+};
+
+export const getPraxisFreeStatus = async (): Promise<IPraxisFreeStatus> => {
+  return fetchPraxisFreeCatalog(readPraxisGatewayConfig());
 };
 
 export const getConfiguredProviders = (): IConfiguredProvidersStatus => {
@@ -250,7 +282,7 @@ const callAnthropic = async (
     },
     {
       model,
-      max_tokens: 4096,
+      max_tokens: 8192,
       temperature,
       system: systemPrompt,
       messages: messages.map((item) => ({ role: item.role, content: item.content })),
@@ -370,6 +402,19 @@ export const dispatchLlmRequest = async (
   body: ILlmServerRequestBody,
 ): Promise<ILlmServerNormalizedResponse> => {
   const provider: LlmProviderServerType = body.provider ?? 'openai';
+  if (provider === PRAXIS_FREE_PROVIDER_ID) {
+    try {
+      return await invokePraxisFreeModel(readPraxisGatewayConfig(), body);
+    } catch (error) {
+      if (error instanceof PraxisGatewayError) {
+        throw createError({
+          statusCode: error.statusCode,
+          statusMessage: error.statusMessage,
+        });
+      }
+      throw error;
+    }
+  }
   const model = (body.model ?? '').trim();
   if (!model) {
     throw createError({
