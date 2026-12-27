@@ -148,11 +148,21 @@
         </div>
       </div>
 
+      <div v-if="projectStore.cloudStorageEnabled" class="cloud-visibility-toggle">
+        <VCheckbox v-model="publicShareEnabled" label="公开分享链接（关闭则仅私密归档到文件库）" />
+      </div>
+
       <div v-if="savedArtifacts.length > 0" class="cloud-artifacts">
-        <div class="cloud-artifacts-title">已保存到云端的分享链接</div>
+        <div class="cloud-artifacts-title">已保存到云端的作品</div>
         <div v-for="item in savedArtifacts" :key="item.fileId" class="cloud-artifact-row">
-          <span class="cloud-artifact-name">{{ item.name }}</span>
+          <span class="cloud-artifact-name">
+            {{ item.name }}
+            <small class="cloud-artifact-vis">
+              {{ item.visibility === 'PUBLIC' ? '· 公开' : '· 私密' }}
+            </small>
+          </span>
           <VButton
+            v-if="item.visibility === 'PUBLIC'"
             size="sm"
             variant="outline"
             icon="copy"
@@ -203,6 +213,7 @@ const { pushToast } = useToast();
 const activeTab = ref<'code' | 'media'>('code');
 const isExporting = ref<boolean>(false);
 const uploadAfterMediaExport = ref<boolean>(false);
+const publicShareEnabled = ref<boolean>(true);
 const uploadingFormat = ref<string | null>(null);
 const exportProgress = ref<number>(0);
 const exportLabel = ref<string>('准备就绪');
@@ -289,15 +300,20 @@ const saveTextArtifactToCloud = async (
 ): Promise<void> => {
   uploadingFormat.value = format;
   try {
+    const visibility = publicShareEnabled.value ? 'PUBLIC' : 'HIDDEN';
     const blob = new Blob([content], { type: mimeType });
     const uploaded = await projectStore.saveArtifactToCloud({
       file: blob,
       filename: getSafeFilename(format),
       format,
-      visibility: 'PUBLIC',
+      visibility,
     });
-    await copyToClipboard(uploaded.shareUrl);
-    pushToast(`已保存 .${format} 到云端并复制分享链接`, 'success');
+    if (uploaded.visibility === 'PUBLIC') {
+      await copyToClipboard(uploaded.shareUrl);
+      pushToast(`已保存 .${format} 到云端并复制分享链接`, 'success');
+    } else {
+      pushToast(`已私密归档 .${format} 到云端文件库`, 'success');
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : '云端保存失败';
     pushToast(message, 'error');
@@ -346,14 +362,19 @@ const handleStartMediaExport = async (saveToCloud = false): Promise<void> => {
     const filename = getSafeFilename(mediaOptions.format);
     if (saveToCloud) {
       exportLabel.value = '正在上传到云端文件库...';
+      const visibility = publicShareEnabled.value ? 'PUBLIC' : 'HIDDEN';
       const uploaded = await projectStore.saveArtifactToCloud({
         file: blob,
         filename,
         format: mediaOptions.format,
-        visibility: 'PUBLIC',
+        visibility,
       });
-      await copyToClipboard(uploaded.shareUrl);
-      pushToast(`${mediaOptions.format.toUpperCase()} 已保存到云端并复制分享链接`, 'success');
+      if (uploaded.visibility === 'PUBLIC') {
+        await copyToClipboard(uploaded.shareUrl);
+        pushToast(`${mediaOptions.format.toUpperCase()} 已保存到云端并复制分享链接`, 'success');
+      } else {
+        pushToast(`${mediaOptions.format.toUpperCase()} 已私密归档到云端文件库`, 'success');
+      }
     } else {
       downloadBlobFile(filename, blob);
       pushToast(`${mediaOptions.format.toUpperCase()} 导出成功`, 'success');
@@ -417,12 +438,23 @@ const handleCancelExport = (): void => {
   gap: $space-2;
 }
 
+.cloud-visibility-toggle {
+  padding-top: $space-2;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
 .cloud-artifacts {
   display: flex;
   flex-direction: column;
   gap: $space-2;
   padding-top: $space-3;
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.cloud-artifact-vis {
+  margin-left: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #94a3b8);
 }
 
 .cloud-artifacts-title {

@@ -153,6 +153,68 @@
           </div>
         </div>
 
+        <section
+          v-if="projectStore.cloudStorageEnabled && projectStore.cloudProjects.length > 0"
+          class="cloud-section"
+          aria-label="我的云端作品"
+        >
+          <div class="gallery-section__head">
+            <div>
+              <h2 class="gallery-section__title">我的云端作品</h2>
+              <p class="gallery-section__desc">
+                已自动同步对话历史与生成结果到云端文件库，点击继续编辑。
+              </p>
+            </div>
+            <VButton
+              size="sm"
+              variant="ghost"
+              icon="refresh-cw"
+              @click="projectStore.refreshCloudProjects()"
+            >
+              刷新
+            </VButton>
+          </div>
+
+          <div class="cloud-grid">
+            <article
+              v-for="item in projectStore.cloudProjects"
+              :key="item.id"
+              class="cloud-card"
+              @click="handleOpenCloudProject(item.id)"
+            >
+              <div class="cloud-card__top">
+                <h3 class="cloud-card__title">{{ item.title }}</h3>
+                <span class="demo-card__style-tag">
+                  {{ item.mode === 'video' ? `${item.sceneCount} 幕` : '单 SVG' }}
+                </span>
+              </div>
+              <div class="cloud-card__meta">
+                <span>{{ item.messageCount }} 条对话</span>
+                <span>{{ item.artifactCount }} 个导出</span>
+                <span>{{ formatCloudUpdatedAt(item.updatedAt) }}</span>
+              </div>
+              <div class="cloud-card__actions" @click.stop>
+                <button
+                  type="button"
+                  class="demo-card__copy-btn"
+                  @click="handleOpenCloudProject(item.id)"
+                >
+                  <VIcon name="play" :size="12" />
+                  <span>打开</span>
+                </button>
+                <button
+                  type="button"
+                  class="demo-card__copy-btn cloud-card__delete-btn"
+                  @click="handleDeleteCloudProject(item.id, item.title)"
+                >
+                  <VIcon name="trash-2" :size="12" />
+                  <span>删除</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+
         <section class="gallery-section" aria-label="精选模板与风格示例">
           <div class="gallery-section__head">
             <div>
@@ -566,6 +628,35 @@ const handleQuickPromptSelect = (item: VAiPromptItem): void => {
 const handleOpenTemplate = (templateId: string): void => {
   projectStore.loadTemplate(templateId);
   pushToast('已载入模板到工作台', 'success');
+};
+
+const formatCloudUpdatedAt = (iso: string): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const handleOpenCloudProject = async (projectId: string): Promise<void> => {
+  try {
+    await projectStore.openCloudProject(projectId);
+    pushToast('已载入云端作品', 'success');
+  } catch (err) {
+    pushToast(err instanceof Error ? err.message : '载入云端作品失败', 'error');
+  }
+};
+
+const handleDeleteCloudProject = async (projectId: string, title: string): Promise<void> => {
+  try {
+    await projectStore.deleteCloudProject(projectId);
+    pushToast(`已删除云端作品「${title}」`, 'success');
+  } catch (err) {
+    pushToast(err instanceof Error ? err.message : '删除云端作品失败', 'error');
+  }
 };
 
 const handleUseTemplatePrompt = (tpl: IShowcaseTemplate): void => {
@@ -988,6 +1079,74 @@ const handleSubmitPrompt = async (submittedText?: string): Promise<void> => {
 .metric-item__label {
   font-size: $text-xs;
   color: $color-text-muted;
+}
+
+.cloud-section {
+  margin-top: $space-2;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.cloud-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: $space-3;
+}
+
+.cloud-card {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-subtle;
+  background: $color-bg-elevated;
+  transition:
+    border-color $transition-fast,
+    transform $transition-fast;
+
+  &:hover {
+    border-color: rgba(249, 115, 22, 0.55);
+    transform: translateY(-2px);
+  }
+}
+
+.cloud-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.cloud-card__title {
+  margin: 0;
+  font-size: $text-sm;
+  font-weight: 700;
+  color: $color-text-primary;
+  @include text-truncate;
+}
+
+.cloud-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  color: $color-text-muted;
+}
+
+.cloud-card__actions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-top: 0.15rem;
+}
+
+.cloud-card__delete-btn:hover {
+  border-color: $color-error;
+  color: $color-error;
+  background: $color-error-soft;
 }
 
 .gallery-section {

@@ -34,6 +34,12 @@ export interface IChatMessage {
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
+  provider?: string;
+  model?: string;
+  usage?: {
+    inputTokens?: number;
+    outputTokens?: number;
+  };
   snapshotScenes?: ISceneItem[];
 }
 
