@@ -49,14 +49,30 @@ describe('vork-free-guard', () => {
 
   it('enforces per-IP per-minute limit and resets after window passes', () => {
     const t0 = Date.parse('2026-12-26T04:00:00Z');
-    assert.equal(checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0).ok, true);
-    assert.equal(checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 1000).ok, true);
+    assert.equal(
+      checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0).ok,
+      true,
+    );
+    assert.equal(
+      checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 1000).ok,
+      true,
+    );
 
-    const blocked = checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 2000);
+    const blocked = checkVorkFreeIpQuota(
+      '1.2.3.4',
+      'generate',
+      { rpmLimit: 2, dailyLimit: 10 },
+      t0 + 2000,
+    );
     assert.equal(blocked.ok, false);
     assert.equal(blocked.statusCode, 429);
 
-    const afterWindow = checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 61_000);
+    const afterWindow = checkVorkFreeIpQuota(
+      '1.2.3.4',
+      'generate',
+      { rpmLimit: 2, dailyLimit: 10 },
+      t0 + 61_000,
+    );
     assert.equal(afterWindow.ok, true);
   });
 
@@ -65,11 +81,17 @@ describe('vork-free-guard', () => {
     const afterMidnight = Date.parse('2026-12-26T16:10:00Z'); // 00:10 next day Asia/Shanghai
 
     assert.equal(
-      checkVorkFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight).ok,
+      checkVorkFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight)
+        .ok,
       true,
     );
     assert.equal(
-      checkVorkFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight + 1000).ok,
+      checkVorkFreeIpQuota(
+        '5.6.7.8',
+        'generate',
+        { rpmLimit: 10, dailyLimit: 2 },
+        beforeMidnight + 1000,
+      ).ok,
       true,
     );
     const blocked = checkVorkFreeIpQuota(

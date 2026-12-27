@@ -73,8 +73,7 @@ export const checkVorkFreeOrigin = (
   refererHeader: string | undefined,
   options: IVorkFreeOriginOptions = {},
 ): IVorkFreeCheckResult => {
-  const candidate =
-    normalizeOrigin(originHeader ?? '') ?? normalizeOrigin(refererHeader ?? '');
+  const candidate = normalizeOrigin(originHeader ?? '') ?? normalizeOrigin(refererHeader ?? '');
   if (!candidate) {
     return {
       ok: false,
@@ -143,7 +142,9 @@ export const checkVorkFreeIpQuota = (
       ? Math.floor(options.rpmLimit)
       : DEFAULT_VORK_SERVER_FREE_IP_RPM;
   const defaultDaily =
-    bucket === 'test' ? DEFAULT_VORK_SERVER_FREE_TEST_IP_DAILY_LIMIT : DEFAULT_VORK_SERVER_FREE_IP_DAILY_LIMIT;
+    bucket === 'test'
+      ? DEFAULT_VORK_SERVER_FREE_TEST_IP_DAILY_LIMIT
+      : DEFAULT_VORK_SERVER_FREE_IP_DAILY_LIMIT;
   const dailyLimit =
     typeof options.dailyLimit === 'number' && options.dailyLimit > 0
       ? Math.floor(options.dailyLimit)

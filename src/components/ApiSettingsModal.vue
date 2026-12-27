@@ -65,11 +65,6 @@
 
     <template #footer>
       <div class="modal-footer-row">
-        <span class="footer-hint">
-          页面填写的 API Key 仅保留在当前会话内存中；推荐在项目根目录
-          <code>.env</code> 中配置。自定义 Base URL 需为公网 HTTPS，且使用 .env
-          密钥时会固定走官方或环境变量地址。
-        </span>
         <div class="footer-actions">
           <VButton variant="ghost" @click="llmStore.closeSettingsModal()"> 取消 </VButton>
           <VButton variant="primary" @click="handleSaveSettings"> 保存配置 </VButton>
@@ -264,14 +259,8 @@ const handleSaveSettings = (): void => {
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: $space-3;
-  flex-wrap: wrap;
-}
-
-.footer-hint {
-  font-size: $text-xs;
-  color: $color-text-muted;
 }
 
 .footer-actions {

@@ -259,8 +259,7 @@ export const fetchVorkFreeCatalog = async (
               typeof item.name === 'string' && item.name.trim()
                 ? item.name.trim()
                 : String(item.code).trim(),
-            defaultModel:
-              typeof item.defaultModel === 'string' ? item.defaultModel.trim() : '',
+            defaultModel: typeof item.defaultModel === 'string' ? item.defaultModel.trim() : '',
             models: Array.isArray(item.models)
               ? item.models.filter((m): m is string => typeof m === 'string')
               : [],

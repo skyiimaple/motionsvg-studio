@@ -1,11 +1,7 @@
 import type { ISceneItem, IShowcaseTemplate } from '@/types/animation';
 
 const esc = (s: string): string =>
-  s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 interface IProjectNode {
   tag: string;
@@ -138,32 +134,172 @@ function renderChapterRail(activeChapter: number, accent: string): string {
 function renderOverviewScene(): ISceneItem {
   const uid = 've00';
   const leftNodes = [
-    { y: 214, tag: 'NPM UI', title: 'vork-ui', sub: '零依赖 Vue 3 组件库 · ^1.1.1', color: CH_UI, bg: '#EFF6FF' },
-    { y: 326, tag: 'API', title: 'vork-server', sub: 'NestJS + PostgreSQL · api.vorkweb.cn', color: CH_API, bg: '#FFF7ED' },
-    { y: 446, tag: 'WS', title: 'server-core', sub: '仓内 workspace 共享服务端包', color: CH_WS, bg: '#F0FDF4' },
+    {
+      y: 214,
+      tag: 'NPM UI',
+      title: 'vork-ui',
+      sub: '零依赖 Vue 3 组件库 · ^1.1.1',
+      color: CH_UI,
+      bg: '#EFF6FF',
+    },
+    {
+      y: 326,
+      tag: 'API',
+      title: 'vork-server',
+      sub: 'NestJS + PostgreSQL · api.vorkweb.cn',
+      color: CH_API,
+      bg: '#FFF7ED',
+    },
+    {
+      y: 446,
+      tag: 'WS',
+      title: 'server-core',
+      sub: '仓内 workspace 共享服务端包',
+      color: CH_WS,
+      bg: '#F0FDF4',
+    },
   ];
 
   const rightNodes = [
-    { y: 204, tag: 'NUXT 3', title: 'motionsvg-studio', sub: 'AI 矢量 SVG 动画与多场景解说工作台', chips: [{ t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' }] },
-    { y: 274, tag: 'ADMIN', title: 'vork-admin', sub: '管理后台 · Vue 3 + Pinia + Vue Query', chips: [{ t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' }, { t: 'API', c: CH_API, bg: '#FFF7ED' }] },
-    { y: 344, tag: 'BLOG', title: 'vork-blog', sub: '博客与 Agent 工程学习站 · Markdown 管线', chips: [{ t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' }, { t: 'API', c: CH_API, bg: '#FFF7ED' }] },
-    { y: 414, tag: 'TOOL', title: 'vork-tool', sub: '在线工具站 · 本地计算与 Pyodide Worker', chips: [{ t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' }, { t: 'API', c: CH_API, bg: '#FFF7ED' }] },
-    { y: 484, tag: 'WEAPP', title: 'pick-one', sub: '微信小程序 · 内联 src/shared/', chips: [{ t: 'API', c: CH_API, bg: '#FFF7ED' }] },
+    {
+      y: 204,
+      tag: 'NUXT 3',
+      title: 'motionsvg-studio',
+      sub: 'AI 矢量 SVG 动画与多场景解说工作台',
+      chips: [{ t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' }],
+    },
+    {
+      y: 274,
+      tag: 'ADMIN',
+      title: 'vork-admin',
+      sub: '管理后台 · Vue 3 + Pinia + Vue Query',
+      chips: [
+        { t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' },
+        { t: 'API', c: CH_API, bg: '#FFF7ED' },
+      ],
+    },
+    {
+      y: 344,
+      tag: 'BLOG',
+      title: 'vork-blog',
+      sub: '博客与 Agent 工程学习站 · Markdown 管线',
+      chips: [
+        { t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' },
+        { t: 'API', c: CH_API, bg: '#FFF7ED' },
+      ],
+    },
+    {
+      y: 414,
+      tag: 'TOOL',
+      title: 'vork-tool',
+      sub: '在线工具站 · 本地计算与 Pyodide Worker',
+      chips: [
+        { t: 'vork-ui', c: CH_UI, bg: '#EFF6FF' },
+        { t: 'API', c: CH_API, bg: '#FFF7ED' },
+      ],
+    },
+    {
+      y: 484,
+      tag: 'WEAPP',
+      title: 'pick-one',
+      sub: '微信小程序 · 内联 src/shared/',
+      chips: [{ t: 'API', c: CH_API, bg: '#FFF7ED' }],
+    },
   ];
 
   // Clean separated routing lanes: Blue UI x=428, Orange API x=506
-  const edges: Array<{ d: string; color: string; dash: string; marker: string; cls: string; dur: string; begin: string }> = [
-    { d: 'M 196 410 L 196 446', color: CH_WS, dash: '', marker: `${uid}-arr-ws`, cls: '', dur: '2.2s', begin: '0s' },
+  const edges: Array<{
+    d: string;
+    color: string;
+    dash: string;
+    marker: string;
+    cls: string;
+    dur: string;
+    begin: string;
+  }> = [
+    {
+      d: 'M 196 410 L 196 446',
+      color: CH_WS,
+      dash: '',
+      marker: `${uid}-arr-ws`,
+      cls: '',
+      dur: '2.2s',
+      begin: '0s',
+    },
     // Blue UI lane (x=428)
-    { d: 'M 328 256 L 428 256 L 428 228 L 616 228', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '2.8s', begin: '0s' },
-    { d: 'M 428 256 L 428 296 L 616 296', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.0s', begin: '0.4s' },
-    { d: 'M 428 296 L 428 366 L 616 366', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.2s', begin: '0.8s' },
-    { d: 'M 428 366 L 428 436 L 616 436', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.4s', begin: '1.2s' },
+    {
+      d: 'M 328 256 L 428 256 L 428 228 L 616 228',
+      color: CH_UI,
+      dash: '',
+      marker: `${uid}-arr-ui`,
+      cls: '',
+      dur: '2.8s',
+      begin: '0s',
+    },
+    {
+      d: 'M 428 256 L 428 296 L 616 296',
+      color: CH_UI,
+      dash: '',
+      marker: `${uid}-arr-ui`,
+      cls: '',
+      dur: '3.0s',
+      begin: '0.4s',
+    },
+    {
+      d: 'M 428 296 L 428 366 L 616 366',
+      color: CH_UI,
+      dash: '',
+      marker: `${uid}-arr-ui`,
+      cls: '',
+      dur: '3.2s',
+      begin: '0.8s',
+    },
+    {
+      d: 'M 428 366 L 428 436 L 616 436',
+      color: CH_UI,
+      dash: '',
+      marker: `${uid}-arr-ui`,
+      cls: '',
+      dur: '3.4s',
+      begin: '1.2s',
+    },
     // Orange HTTP lane (x=506, arrow pointing LEFT to vork-server)
-    { d: 'M 616 318 L 506 318 L 506 368 L 328 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '2.9s', begin: '0.2s' },
-    { d: 'M 616 388 L 506 388 L 506 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '3.0s', begin: '0.7s' },
-    { d: 'M 616 458 L 506 458 L 506 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '3.1s', begin: '1.1s' },
-    { d: 'M 616 512 L 506 512 L 506 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '3.2s', begin: '1.5s' },
+    {
+      d: 'M 616 318 L 506 318 L 506 368 L 328 368',
+      color: CH_API,
+      dash: '5 4',
+      marker: `${uid}-arr-api`,
+      cls: 'v-flow',
+      dur: '2.9s',
+      begin: '0.2s',
+    },
+    {
+      d: 'M 616 388 L 506 388 L 506 368',
+      color: CH_API,
+      dash: '5 4',
+      marker: `${uid}-arr-api`,
+      cls: 'v-flow',
+      dur: '3.0s',
+      begin: '0.7s',
+    },
+    {
+      d: 'M 616 458 L 506 458 L 506 368',
+      color: CH_API,
+      dash: '5 4',
+      marker: `${uid}-arr-api`,
+      cls: 'v-flow',
+      dur: '3.1s',
+      begin: '1.1s',
+    },
+    {
+      d: 'M 616 512 L 506 512 L 506 368',
+      color: CH_API,
+      dash: '5 4',
+      marker: `${uid}-arr-api`,
+      cls: 'v-flow',
+      dur: '3.2s',
+      begin: '1.5s',
+    },
   ];
 
   const edgeSvg = edges
@@ -216,7 +352,12 @@ function renderOverviewScene(): ISceneItem {
 
   const stand = [
     { x: 64, title: 'wisp', tag: 'TAURI 2', sub: 'Tauri 2 + Mihomo 桌面代理客户端（无跨仓依赖）' },
-    { x: 656, title: 'agent-daily', tag: 'VITEPRESS', sub: '自动化归档 Bot 日刊看板（纯静态站点）' },
+    {
+      x: 656,
+      title: 'agent-daily',
+      tag: 'VITEPRESS',
+      sub: '自动化归档 Bot 日刊看板（纯静态站点）',
+    },
   ]
     .map(
       (s) => `<g>
@@ -430,9 +571,33 @@ function renderProjectFlowScene(
 function renderSummaryScene(): ISceneItem {
   const uid = 've19';
   const pillars = [
-    { x: 64, color: CH_UI, bg: '#EFF6FF', tag: 'UI LIBRARY', title: 'vork-ui', metric: '4 个消费应用', desc: '零依赖 Vue 3 组件库，统一亮暗主题令牌与 AI 对话组件' },
-    { x: 456, color: CH_API, bg: '#FFF7ED', tag: 'UNIFIED API', title: 'vork-server', metric: '4 个调用端', desc: 'NestJS + PostgreSQL 统一后端，已完全解耦外部业务包' },
-    { x: 848, color: '#3F3F46', bg: '#F4F4F5', tag: 'STANDALONE', title: 'wisp / agent-daily', metric: '2 个独立项目', desc: '桌面代理客户端与机器人日刊归档站，零跨仓耦合' },
+    {
+      x: 64,
+      color: CH_UI,
+      bg: '#EFF6FF',
+      tag: 'UI LIBRARY',
+      title: 'vork-ui',
+      metric: '4 个消费应用',
+      desc: '零依赖 Vue 3 组件库，统一亮暗主题令牌与 AI 对话组件',
+    },
+    {
+      x: 456,
+      color: CH_API,
+      bg: '#FFF7ED',
+      tag: 'UNIFIED API',
+      title: 'vork-server',
+      metric: '4 个调用端',
+      desc: 'NestJS + PostgreSQL 统一后端，已完全解耦外部业务包',
+    },
+    {
+      x: 848,
+      color: '#3F3F46',
+      bg: '#F4F4F5',
+      tag: 'STANDALONE',
+      title: 'wisp / agent-daily',
+      metric: '2 个独立项目',
+      desc: '桌面代理客户端与机器人日刊归档站，零跨仓耦合',
+    },
   ];
 
   const cards = pillars
@@ -506,7 +671,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'RUNTIME DEPS', v: '0 依赖' },
     ],
     archTitle: 'vork-ui：Monorepo 与组件架构',
-    archSubtitle: 'packages/ui 维护组件源码、设计令牌、AI 对话组件与动效图标，apps/docs 构建 VitePress 文档站。',
+    archSubtitle:
+      'packages/ui 维护组件源码、设计令牌、AI 对话组件与动效图标，apps/docs 构建 VitePress 文档站。',
     archGroups: [
       {
         label: 'packages/ui · 组件库',
@@ -533,16 +699,33 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       },
     ],
     flowTitle: '从设计令牌到多应用一致体验',
-    flowSubtitle: '通过令牌脚本构建 CSS 变量与组件包，一次发布即可驱动四个前端应用的视觉与交互一致性。',
+    flowSubtitle:
+      '通过令牌脚本构建 CSS 变量与组件包，一次发布即可驱动四个前端应用的视觉与交互一致性。',
     flowSteps: [
       { code: 'STEP 01', title: '令牌构建', detail: 'tokens → CSS 变量与亮暗主题', accent: CH_UI },
-      { code: 'STEP 02', title: '组件打包', detail: 'Vite lib 构建 + d.ts 导出', accent: '#2563EB' },
+      {
+        code: 'STEP 02',
+        title: '组件打包',
+        detail: 'Vite lib 构建 + d.ts 导出',
+        accent: '#2563EB',
+      },
       { code: 'STEP 03', title: '文档同步', detail: 'VitePress 发布 ui.vorkweb.cn', accent: CH_WS },
-      { code: 'STEP 04', title: '多端消费', detail: 'Admin / Blog / Tool / MotionSVG', accent: INK },
+      {
+        code: 'STEP 04',
+        title: '多端消费',
+        detail: 'Admin / Blog / Tool / MotionSVG',
+        accent: INK,
+      },
     ],
     highlights: [
-      { title: '真正零运行时依赖', desc: '体积轻巧、tree-shaking 友好，不会给下游应用带来额外包冲突。' },
-      { title: '内置 AI & 动效图标', desc: '提供对话流组件与静态/动效 SVG 图标，直接支撑现代 AI 应用。' },
+      {
+        title: '真正零运行时依赖',
+        desc: '体积轻巧、tree-shaking 友好，不会给下游应用带来额外包冲突。',
+      },
+      {
+        title: '内置 AI & 动效图标',
+        desc: '提供对话流组件与静态/动效 SVG 图标，直接支撑现代 AI 应用。',
+      },
       { title: '可原子回滚的部署', desc: '配合 deploy-release.py 归档校验与 nginx 原子切换版本。' },
     ],
   },
@@ -561,7 +744,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'WORKSPACE', v: 'server-core' },
     ],
     archTitle: 'vork-server：统一后端服务模块全景',
-    archSubtitle: 'eat-what 后端逻辑已直接内聚，并新增 files 与 miniapp 模块，提供单一清晰的 API 边界。',
+    archSubtitle:
+      'eat-what 后端逻辑已直接内聚，并新增 files 与 miniapp 模块，提供单一清晰的 API 边界。',
     archGroups: [
       {
         label: '调用端入口',
@@ -574,7 +758,11 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: 'apps/api · NestJS 模块',
         nodes: [
           { tag: 'CORE', title: 'auth · blog · media · system', sub: '认证鉴权、内容与分析统计' },
-          { tag: 'AI', title: 'ai · jev · http-proxy · network', sub: '模型网关、Jev 中转与网络工具' },
+          {
+            tag: 'AI',
+            title: 'ai · jev · http-proxy · network',
+            sub: '模型网关、Jev 中转与网络工具',
+          },
           { tag: 'BIZ', title: 'eat-what · files · miniapp', sub: '内聚餐馆决策、文件与小程序' },
         ],
       },
@@ -582,7 +770,12 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: '共享层与存储',
         nodes: [
           { tag: 'WS', title: 'server-core', sub: '仓内共享服务端能力包', accent: CH_WS },
-          { tag: 'DB', title: 'PostgreSQL + Deploy', sub: 'Drizzle / SQL 迁移与 systemd', accent: CH_WS },
+          {
+            tag: 'DB',
+            title: 'PostgreSQL + Deploy',
+            sub: 'Drizzle / SQL 迁移与 systemd',
+            accent: CH_WS,
+          },
         ],
       },
     ],
@@ -590,12 +783,20 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     flowSubtitle: '所有请求经过全局异常过滤与响应封装，外部模型与 Jev 请求经服务端密钥隔离转发。',
     flowSteps: [
       { code: 'STEP 01', title: '网关接入', detail: 'Fastify + CORS + 来源校验', accent: CH_API },
-      { code: 'STEP 02', title: '鉴权与模块', detail: 'NestJS Guard / 业务 Service', accent: CH_UI },
+      {
+        code: 'STEP 02',
+        title: '鉴权与模块',
+        detail: 'NestJS Guard / 业务 Service',
+        accent: CH_UI,
+      },
       { code: 'STEP 03', title: '共享能力', detail: 'server-core 与 PG 查询', accent: CH_WS },
       { code: 'STEP 04', title: '统一解包', detail: 'success/code/data/timestamp', accent: INK },
     ],
     highlights: [
-      { title: '零外部业务包耦合', desc: '彻底移除 @vork/eat-what-core 依赖，后端源码全部就地维护。' },
+      {
+        title: '零外部业务包耦合',
+        desc: '彻底移除 @vork/eat-what-core 依赖，后端源码全部就地维护。',
+      },
       { title: 'jev 反向依赖已清零', desc: 'jevSystemOneUrl 直接由 server-core 统一提供。' },
       { title: '契约极简清晰', desc: '不再对外发布多余 SDK 包，前后端演进更轻快。' },
     ],
@@ -645,16 +846,33 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       },
     ],
     flowTitle: '从登录鉴权到数据列表的完整闭环',
-    flowSubtitle: '通过同源 /api 代理屏蔽跨域复杂度，配合 Vue Query 缓存与表格本地筛选实现秒级响应。',
+    flowSubtitle:
+      '通过同源 /api 代理屏蔽跨域复杂度，配合 Vue Query 缓存与表格本地筛选实现秒级响应。',
     flowSteps: [
-      { code: 'STEP 01', title: '登录与路由', detail: 'auth-store 校验菜单权限', accent: '#1E40AF' },
-      { code: 'STEP 02', title: '分页拉取', detail: 'pageIndex / pageSize 逐页读取', accent: CH_UI },
+      {
+        code: 'STEP 01',
+        title: '登录与路由',
+        detail: 'auth-store 校验菜单权限',
+        accent: '#1E40AF',
+      },
+      {
+        code: 'STEP 02',
+        title: '分页拉取',
+        detail: 'pageIndex / pageSize 逐页读取',
+        accent: CH_UI,
+      },
       { code: 'STEP 03', title: '响应解包', detail: '失败消息直接呈现服务端提示', accent: CH_API },
       { code: 'STEP 04', title: '表格交互', detail: '搜索、统计与确认弹窗闭环', accent: CH_WS },
     ],
     highlights: [
-      { title: 'AI 网关与分析一体化', desc: '在一个后台内完成文章发布、SVG 管理、站点访问分析与 AI 配置。' },
-      { title: '开发体验统一', desc: '通过 BLOG_API_PROXY_TARGET 灵活切换本地或线上 vork-server。' },
+      {
+        title: 'AI 网关与分析一体化',
+        desc: '在一个后台内完成文章发布、SVG 管理、站点访问分析与 AI 配置。',
+      },
+      {
+        title: '开发体验统一',
+        desc: '通过 BLOG_API_PROXY_TARGET 灵活切换本地或线上 vork-server。',
+      },
       { title: 'vork-ui 统一版本', desc: '已从 1.0.0 升级到 ^1.1.1，与 MotionSVG 共享组件能力。' },
     ],
   },
@@ -703,11 +921,22 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       },
     ],
     flowTitle: '静态专题与动态博客的双轨渲染',
-    flowSubtitle: 'Markdown 经 marked + DOMPurify 安全渲染并配合 highlight.js 高亮，同时兼容独立 HTML 专题页。',
+    flowSubtitle:
+      'Markdown 经 marked + DOMPurify 安全渲染并配合 highlight.js 高亮，同时兼容独立 HTML 专题页。',
     flowSteps: [
-      { code: 'STEP 01', title: '内容准备', detail: '预处理专题 Markdown 与资源', accent: '#0F766E' },
+      {
+        code: 'STEP 01',
+        title: '内容准备',
+        detail: '预处理专题 Markdown 与资源',
+        accent: '#0F766E',
+      },
       { code: 'STEP 02', title: '安全渲染', detail: 'marked + DOMPurify + hljs', accent: CH_UI },
-      { code: 'STEP 03', title: '动态融合', detail: '请求 vork-server 获取最新博文列表', accent: CH_API },
+      {
+        code: 'STEP 03',
+        title: '动态融合',
+        detail: '请求 vork-server 获取最新博文列表',
+        accent: CH_API,
+      },
       { code: 'STEP 04', title: '统计上报', detail: '记录站点访问与页面热度', accent: CH_WS },
     ],
     highlights: [
@@ -734,7 +963,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'API', v: 'vork-server /api' },
     ],
     archTitle: 'vork-tool：本地工具 + Worker 运行时',
-    archSubtitle: '浏览器专属工具收拢在 src/browser，代码运行隔离在 Web Worker，远端代理直连 vork-server。',
+    archSubtitle:
+      '浏览器专属工具收拢在 src/browser，代码运行隔离在 Web Worker，远端代理直连 vork-server。',
     archGroups: [
       {
         label: '目录与页面',
@@ -761,17 +991,26 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       },
     ],
     flowTitle: '本地优先计算，必要时才走远端代理',
-    flowSubtitle: '大多数格式化、加解密与代码运行完全在浏览器本地完成，只有跨域网络或 AI 能力请求 vork-server。',
+    flowSubtitle:
+      '大多数格式化、加解密与代码运行完全在浏览器本地完成，只有跨域网络或 AI 能力请求 vork-server。',
     flowSteps: [
       { code: 'STEP 01', title: '目录调度', detail: '按路由加载对应工具面板', accent: '#3730A3' },
       { code: 'STEP 02', title: '本地计算', detail: '浏览器原生 API 与纯算法', accent: CH_UI },
       { code: 'STEP 03', title: '沙箱运行', detail: 'Web Worker 隔离 JS / Python', accent: CH_WS },
-      { code: 'STEP 04', title: '远端代理', detail: '跨域 HTTP / Jev / 统计走 vork-server', accent: CH_API },
+      {
+        code: 'STEP 04',
+        title: '远端代理',
+        detail: '跨域 HTTP / Jev / 统计走 vork-server',
+        accent: CH_API,
+      },
     ],
     highlights: [
       { title: '隐私友好本地计算', desc: '敏感文本、JWT、SQL 无需上传服务器，响应零网络延迟。' },
       { title: '浏览器端 Python 运行', desc: '基于 Pyodide + Worker 隔离，避免卡死主线程。' },
-      { title: '清晰的目录与特征分层', desc: 'browser / features / tools 三层各司其职，扩展新工具成本低。' },
+      {
+        title: '清晰的目录与特征分层',
+        desc: 'browser / features / tools 三层各司其职，扩展新工具成本低。',
+      },
     ],
   },
   {
@@ -789,7 +1028,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'BACKEND', v: '直连 vork-server' },
     ],
     archTitle: 'pick-one：解耦后的纯前端小程序',
-    archSubtitle: '已移除 eat-what-core / eat-what-shared 多余包，通用规则直接内联在 src/shared/，干净直连 vork-server。',
+    archSubtitle:
+      '已移除 eat-what-core / eat-what-shared 多余包，通用规则直接内联在 src/shared/，干净直连 vork-server。',
     archGroups: [
       {
         label: '页面与组件',
@@ -803,29 +1043,58 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: '业务与内联共享层',
         nodes: [
           { tag: 'LIB', title: 'src/lib/*', sub: 'api · dice · vote · verdict-jev' },
-          { tag: 'INLINE', title: 'src/shared/*', sub: 'types · format · food · taste', accent: CH_WS },
+          {
+            tag: 'INLINE',
+            title: 'src/shared/*',
+            sub: 'types · format · food · taste',
+            accent: CH_WS,
+          },
           { tag: 'STORE', title: '本地偏好与统计', sub: 'prefs · decision-stats（仅本地）' },
         ],
       },
       {
         label: '端能力与后端',
         nodes: [
-          { tag: 'API', title: 'vork-server /api/v1', sub: 'eat-what/* · jev/evaluate', accent: CH_API },
+          {
+            tag: 'API',
+            title: 'vork-server /api/v1',
+            sub: 'eat-what/* · jev/evaluate',
+            accent: CH_API,
+          },
           { tag: 'WEAPP', title: '微信原生能力', sub: '定位、存储与页面分享' },
         ],
       },
     ],
     flowTitle: '从位置决策到 Jev 解读的轻量链路',
-    flowSubtitle: '前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 vork-server 代理完成。',
+    flowSubtitle:
+      '前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 vork-server 代理完成。',
     flowSteps: [
-      { code: 'STEP 01', title: '用户发起', detail: '选位置 / 抛硬币 / 转盘抽取', accent: '#0369A1' },
-      { code: 'STEP 02', title: '本地过滤', detail: 'src/shared/ 纯规则筛选与格式化', accent: CH_WS },
-      { code: 'STEP 03', title: '请求 vork-server', detail: 'HTTPS 调用 eat-what 或 jev', accent: CH_API },
+      {
+        code: 'STEP 01',
+        title: '用户发起',
+        detail: '选位置 / 抛硬币 / 转盘抽取',
+        accent: '#0369A1',
+      },
+      {
+        code: 'STEP 02',
+        title: '本地过滤',
+        detail: 'src/shared/ 纯规则筛选与格式化',
+        accent: CH_WS,
+      },
+      {
+        code: 'STEP 03',
+        title: '请求 vork-server',
+        detail: 'HTTPS 调用 eat-what 或 jev',
+        accent: CH_API,
+      },
       { code: 'STEP 04', title: '结果与彩蛋', detail: '展示解读文案并记录本地次数', accent: INK },
     ],
     highlights: [
       { title: '彻底告别跨仓包依赖', desc: '不再需要为了改一行类型去构建和发布 npm 包。' },
-      { title: '隐私与 Key 隔离', desc: '彩蛋统计仅存微信本地，高德/LLM 密钥全部安全留在 vork-server。' },
+      {
+        title: '隐私与 Key 隔离',
+        desc: '彩蛋统计仅存微信本地，高德/LLM 密钥全部安全留在 vork-server。',
+      },
       { title: '切后台状态安全', desc: '动画防重入，切后台自动取消未完成结果，避免错乱回调。' },
     ],
   },
@@ -844,7 +1113,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'UI LIB', v: 'vork-ui ^1.1.0' },
     ],
     archTitle: 'motionsvg-studio：创作台与模板引擎',
-    archSubtitle: '支持自然语言生成 CSS @keyframes 动效与多幕分镜，内置安全清洗、图层开关与模板广场。',
+    archSubtitle:
+      '支持自然语言生成 CSS @keyframes 动效与多幕分镜，内置安全清洗、图层开关与模板广场。',
     archGroups: [
       {
         label: '前端工作台',
@@ -871,16 +1141,25 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       },
     ],
     flowTitle: '从自然语言提示词到可导出视频模板',
-    flowSubtitle: '本套 20 幕生态解说模板及 9 张单项目独立 SVG 均直接产出在 MotionSVG Studio 仓库内。',
+    flowSubtitle:
+      '本套 20 幕生态解说模板及 9 张单项目独立 SVG 均直接产出在 MotionSVG Studio 仓库内。',
     flowSteps: [
-      { code: 'STEP 01', title: '选择模板', detail: 'Gallery 广场一键载入多幕分镜', accent: '#9F1239' },
+      {
+        code: 'STEP 01',
+        title: '选择模板',
+        detail: 'Gallery 广场一键载入多幕分镜',
+        accent: '#9F1239',
+      },
       { code: 'STEP 02', title: 'AI 编排', detail: 'LLM 或演示引擎生成 SVG 代码', accent: CH_UI },
       { code: 'STEP 03', title: '安全清洗', detail: 'DOMParser 过滤非白名单标签', accent: CH_WS },
       { code: 'STEP 04', title: '多格式导出', detail: 'SVG / WebM / GIF 一键交付', accent: CH_API },
     ],
     highlights: [
       { title: '双模式全链路打通', desc: '既能做轻量单图 SVG，也能编排几十幕连贯的架构解说。' },
-      { title: '严格的 SSRF 与 XSS 防护', desc: '服务端 llm-url-guard 与前端 svg-sanitizer 双重把关。' },
+      {
+        title: '严格的 SSRF 与 XSS 防护',
+        desc: '服务端 llm-url-guard 与前端 svg-sanitizer 双重把关。',
+      },
       { title: '无 Key 也能完整体验', desc: '内置演示生成引擎与丰富的模板广场，开箱即用。' },
     ],
   },
@@ -918,7 +1197,12 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       {
         label: '内置内核',
         nodes: [
-          { tag: 'CORE', title: 'Mihomo Sidecar', sub: 'Apple Silicon & Windows x64', accent: CH_WS },
+          {
+            tag: 'CORE',
+            title: 'Mihomo Sidecar',
+            sub: 'Apple Silicon & Windows x64',
+            accent: CH_WS,
+          },
           { tag: 'GEO', title: 'Country.mmdb', sub: '内置轻量 GeoIP 规则库', accent: CH_WS },
         ],
       },
@@ -926,9 +1210,19 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     flowTitle: '可靠的 TUN 接管与退出自动恢复',
     flowSubtitle: '开启 TUN 时自动接管系统 DNS 防止泄漏，关闭或退出应用时可靠还原原有网络配置。',
     flowSteps: [
-      { code: 'STEP 01', title: '启动 Sidecar', detail: '拉起内置 Mihomo 与 GeoIP', accent: '#115E59' },
+      {
+        code: 'STEP 01',
+        title: '启动 Sidecar',
+        detail: '拉起内置 Mihomo 与 GeoIP',
+        accent: '#115E59',
+      },
       { code: 'STEP 02', title: '授权接管', detail: 'setuid 授权开启 gVisor TUN', accent: CH_UI },
-      { code: 'STEP 03', title: '分流代理', detail: '按规则 / 全局 / 直连转发流量', accent: CH_API },
+      {
+        code: 'STEP 03',
+        title: '分流代理',
+        detail: '按规则 / 全局 / 直连转发流量',
+        accent: CH_API,
+      },
       { code: 'STEP 04', title: '退出还原', detail: '自动恢复系统 DNS 与代理设置', accent: CH_WS },
     ],
     highlights: [
@@ -952,7 +1246,8 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'SYNC', v: '定时 / 事件归档' },
     ],
     archTitle: 'agent-daily：Bot 直写与静态日刊架构',
-    archSubtitle: '将热点早报、热点晚报、招聘雷达等机器人推送按来源分类归档，通过 web/ 渲染成公开看板。',
+    archSubtitle:
+      '将热点早报、热点晚报、招聘雷达等机器人推送按来源分类归档，通过 web/ 渲染成公开看板。',
     archGroups: [
       {
         label: '自动化输入源',
@@ -971,7 +1266,12 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       {
         label: '展示层',
         nodes: [
-          { tag: 'WEB', title: 'web/ VitePress 站点', sub: '极速静态生成公开日刊看板', accent: CH_WS },
+          {
+            tag: 'WEB',
+            title: 'web/ VitePress 站点',
+            sub: '极速静态生成公开日刊看板',
+            accent: CH_WS,
+          },
         ],
       },
     ],
@@ -991,7 +1291,11 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
   },
 ];
 
-export function buildVorkProjectScenes(spec: IVorkProjectSpec, chapterIdx: number, baseNum: number): [ISceneItem, ISceneItem] {
+export function buildVorkProjectScenes(
+  spec: IVorkProjectSpec,
+  chapterIdx: number,
+  baseNum: number,
+): [ISceneItem, ISceneItem] {
   return [
     renderProjectArchScene(spec, chapterIdx, baseNum),
     renderProjectFlowScene(spec, chapterIdx, baseNum + 1),

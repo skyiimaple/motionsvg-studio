@@ -162,10 +162,7 @@ export const requestVorkStorageJson = async <T>(
     if (!response.ok) {
       throw createError({
         statusCode: response.status,
-        statusMessage: readVorkError(
-          payload,
-          `Vork 存储服务请求失败（HTTP ${response.status}）`,
-        ),
+        statusMessage: readVorkError(payload, `Vork 存储服务请求失败（HTTP ${response.status}）`),
       });
     }
 

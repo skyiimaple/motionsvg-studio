@@ -8,7 +8,5 @@ export default defineEventHandler(async (event) => {
   }
   const ownerKey = resolveStudioOwnerKey(event);
   const qs = new URLSearchParams({ ownerKey });
-  return requestVorkStorageJson(
-    `motionsvg/projects/${encodeURIComponent(id)}?${qs.toString()}`,
-  );
+  return requestVorkStorageJson(`motionsvg/projects/${encodeURIComponent(id)}?${qs.toString()}`);
 });

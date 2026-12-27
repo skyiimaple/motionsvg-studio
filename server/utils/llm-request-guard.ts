@@ -40,7 +40,9 @@ const parsePositiveIntEnv = (name: string): number | undefined => {
 export const assertStudioOrigin = (event: H3Event): void => {
   const origin = getRequestHeader(event, 'origin');
   const referer = getRequestHeader(event, 'referer');
-  const allowedOrigins = parseAllowedOriginsEnv(readServerEnvValue('VORK_SERVER_FREE_ALLOWED_ORIGINS'));
+  const allowedOrigins = parseAllowedOriginsEnv(
+    readServerEnvValue('VORK_SERVER_FREE_ALLOWED_ORIGINS'),
+  );
   const allowLocalhost = process.env.NODE_ENV !== 'production';
 
   const originCheck = checkVorkFreeOrigin(origin, referer, {

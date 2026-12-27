@@ -63,7 +63,12 @@ export const DEFAULT_PROVIDERS: VAiProviderConfig[] = [
     enabled: true,
     models: [
       { id: 'kimi-k3.1-pro', label: 'Kimi K3.1 Pro', enabled: true, tags: ['推荐'] },
-      { id: 'kimi-k3.1-pro-highspeed', label: 'Kimi K3.1 Pro Highspeed', enabled: true, tags: ['快速'] },
+      {
+        id: 'kimi-k3.1-pro-highspeed',
+        label: 'Kimi K3.1 Pro Highspeed',
+        enabled: true,
+        tags: ['快速'],
+      },
       { id: 'kimi-k3', label: 'Kimi K3', enabled: true },
     ],
   },

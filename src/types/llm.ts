@@ -4,10 +4,7 @@ export type BuiltinLlmProviderType =
   'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
 
 export type LlmProviderType =
-  | BuiltinLlmProviderType
-  | typeof VORK_FREE_PROVIDER_ID
-  | 'custom'
-  | (string & {});
+  BuiltinLlmProviderType | typeof VORK_FREE_PROVIDER_ID | 'custom' | (string & {});
 
 export interface ILlmSettings {
   provider: LlmProviderType;

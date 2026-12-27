@@ -34,10 +34,7 @@ describe('vork-gateway', () => {
   it('normalizes vork-server api base URLs consistently', () => {
     assert.equal(normalizeVorkApiBase(''), DEFAULT_VORK_SERVER_API_BASE);
     assert.equal(normalizeVorkApiBase('https://example.com/'), 'https://example.com/api/v1');
-    assert.equal(
-      normalizeVorkApiBase('https://example.com/api/v1/'),
-      'https://example.com/api/v1',
-    );
+    assert.equal(normalizeVorkApiBase('https://example.com/api/v1/'), 'https://example.com/api/v1');
   });
 
   it('encodes and parses platform/model pairs', () => {
