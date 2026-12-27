@@ -29,46 +29,47 @@
           @update:model-value="handleBackgroundChange"
         />
       </div>
-    </template>
 
-    <template v-if="activeTemplateId" #center>
-      <div class="template-nav-bar" aria-label="模板切换与收藏">
-        <VIconButton
-          size="sm"
-          variant="ghost"
-          icon="chevron-left"
-          :label="prevButtonLabel"
-          :disabled="!canSwitchTemplate"
-          @click="stepTemplate(-1)"
-        />
+      <template v-if="activeTemplateId">
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <div class="template-nav-bar" aria-label="模板切换与收藏">
+          <VIconButton
+            size="sm"
+            variant="ghost"
+            icon="chevron-left"
+            :label="prevButtonLabel"
+            :disabled="!canSwitchTemplate"
+            @click="stepTemplate(-1)"
+          />
 
-        <span
-          class="template-nav-counter"
-          :class="{ 'template-nav-counter--favorites': isFavoritesMode }"
-          :title="templateCounterTitle"
-        >
-          <VIcon v-if="isFavoritesMode" name="star" :size="12" />
-          <span>{{ templateCounterText }}</span>
-        </span>
+          <span
+            class="template-nav-counter"
+            :class="{ 'template-nav-counter--favorites': isFavoritesMode }"
+            :title="templateCounterTitle"
+          >
+            <VIcon v-if="isFavoritesMode" name="star" :size="12" />
+            <span>{{ templateCounterText }}</span>
+          </span>
 
-        <VIconButton
-          size="sm"
-          variant="ghost"
-          icon="chevron-right"
-          :label="nextButtonLabel"
-          :disabled="!canSwitchTemplate"
-          @click="stepTemplate(1)"
-        />
+          <VIconButton
+            size="sm"
+            variant="ghost"
+            icon="chevron-right"
+            :label="nextButtonLabel"
+            :disabled="!canSwitchTemplate"
+            @click="stepTemplate(1)"
+          />
 
-        <VButton
-          size="sm"
-          :variant="isCurrentFavorite ? 'primary' : 'outline'"
-          icon="star"
-          @click="handleToggleFavorite"
-        >
-          {{ isCurrentFavorite ? '已收藏' : '收藏' }}
-        </VButton>
-      </div>
+          <VButton
+            size="sm"
+            :variant="isCurrentFavorite ? 'primary' : 'outline'"
+            icon="star"
+            @click="handleToggleFavorite"
+          >
+            {{ isCurrentFavorite ? '已收藏' : '收藏' }}
+          </VButton>
+        </div>
+      </template>
     </template>
 
     <template #right>
@@ -272,6 +273,14 @@ const handleBackgroundChange = (val: SelectValue): void => {
 
 .toolbar-select-wrap {
   width: 8.6rem;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 1rem;
+  background: $color-border-subtle;
+  margin: 0 0.2rem;
+  flex-shrink: 0;
 }
 
 .template-nav-bar {
