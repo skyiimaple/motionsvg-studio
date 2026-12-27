@@ -1,7 +1,5 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { createError } from 'h3';
-import { useRuntimeConfig } from '#imports';
+import { readServerEnvValue } from './env-config';
 import { postSafeLlmJson } from './llm-safe-fetch';
 import {
   BUILTIN_PROVIDERS,
@@ -12,13 +10,13 @@ import {
   type LlmProviderServerType,
 } from './llm-target';
 import {
-  fetchPraxisFreeCatalog,
-  invokePraxisFreeModel,
-  PRAXIS_FREE_PROVIDER_ID,
-  PraxisGatewayError,
-  type IPraxisFreeStatus,
-  type IPraxisGatewayConfig,
-} from './praxis-gateway';
+  fetchVorkFreeCatalog,
+  invokeVorkFreeModel,
+  VORK_FREE_PROVIDER_ID,
+  VorkGatewayError,
+  type IVorkFreeStatus,
+  type IVorkGatewayConfig,
+} from './vork-gateway';
 
 export interface ILlmServerMessage {
   role: 'user' | 'assistant';
@@ -97,65 +95,6 @@ const PROVIDER_ENV_MAP: Record<BuiltinLlmProviderServerType, IProviderEnvSpec> =
   },
 };
 
-let cachedDotEnv: { mtimeMs: number | null; values: Record<string, string> } = {
-  mtimeMs: null,
-  values: {},
-};
-
-const parseDotEnvFile = (): Record<string, string> => {
-  const envPath = join(process.cwd(), '.env');
-  if (!existsSync(envPath)) {
-    cachedDotEnv = { mtimeMs: null, values: {} };
-    return {};
-  }
-  try {
-    const mtimeMs = statSync(envPath).mtimeMs;
-    if (cachedDotEnv.mtimeMs === mtimeMs) {
-      return cachedDotEnv.values;
-    }
-    const raw = readFileSync(envPath, 'utf8');
-    const result: Record<string, string> = {};
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) {
-        continue;
-      }
-      const eqIndex = trimmed.indexOf('=');
-      if (eqIndex <= 0) {
-        continue;
-      }
-      const key = trimmed.slice(0, eqIndex).trim();
-      let value = trimmed.slice(eqIndex + 1).trim();
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1).trim();
-      }
-      if (key) {
-        result[key] = value;
-      }
-    }
-    cachedDotEnv = { mtimeMs, values: result };
-    return result;
-  } catch {
-    return {};
-  }
-};
-
-const readServerEnvValue = (envName: string, configKey: string): string => {
-  const dotEnv = parseDotEnvFile();
-  if (dotEnv[envName]) {
-    return dotEnv[envName];
-  }
-  const procVal = (process.env[envName] ?? '').trim();
-  if (procVal) {
-    return procVal;
-  }
-  const config = useRuntimeConfig() as Record<string, unknown>;
-  return String(config[configKey] ?? '').trim();
-};
-
 const readRuntimeSecrets = (): ILlmRuntimeSecrets => {
   const secrets = {} as ILlmRuntimeSecrets;
   for (const provider of BUILTIN_PROVIDERS) {
@@ -169,17 +108,17 @@ const readRuntimeSecrets = (): ILlmRuntimeSecrets => {
   return secrets;
 };
 
-export const readPraxisGatewayConfig = (): IPraxisGatewayConfig => {
+export const readVorkGatewayConfig = (): IVorkGatewayConfig => {
   return {
-    apiBase: readServerEnvValue('PRAXIS_API_BASE', 'praxisApiBase'),
-    token: readServerEnvValue('PRAXIS_AI_TOKEN', 'praxisAiToken'),
-    freePlatform: readServerEnvValue('PRAXIS_FREE_PLATFORM', 'praxisFreePlatform'),
-    freeModel: readServerEnvValue('PRAXIS_FREE_MODEL', 'praxisFreeModel'),
+    apiBase: readServerEnvValue('VORK_SERVER_API_BASE', 'vorkServerApiBase'),
+    token: readServerEnvValue('VORK_SERVER_AI_TOKEN', 'vorkServerAiToken'),
+    freePlatform: readServerEnvValue('VORK_SERVER_FREE_PLATFORM', 'vorkServerFreePlatform'),
+    freeModel: readServerEnvValue('VORK_SERVER_FREE_MODEL', 'vorkServerFreeModel'),
   };
 };
 
-export const getPraxisFreeStatus = async (): Promise<IPraxisFreeStatus> => {
-  return fetchPraxisFreeCatalog(readPraxisGatewayConfig());
+export const getVorkFreeStatus = async (): Promise<IVorkFreeStatus> => {
+  return fetchVorkFreeCatalog(readVorkGatewayConfig());
 };
 
 export const getConfiguredProviders = (): IConfiguredProvidersStatus => {
@@ -402,11 +341,11 @@ export const dispatchLlmRequest = async (
   body: ILlmServerRequestBody,
 ): Promise<ILlmServerNormalizedResponse> => {
   const provider: LlmProviderServerType = body.provider ?? 'openai';
-  if (provider === PRAXIS_FREE_PROVIDER_ID) {
+  if (provider === VORK_FREE_PROVIDER_ID) {
     try {
-      return await invokePraxisFreeModel(readPraxisGatewayConfig(), body);
+      return await invokeVorkFreeModel(readVorkGatewayConfig(), body);
     } catch (error) {
-      if (error instanceof PraxisGatewayError) {
+      if (error instanceof VorkGatewayError) {
         throw createError({
           statusCode: error.statusCode,
           statusMessage: error.statusMessage,

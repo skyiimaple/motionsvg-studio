@@ -1,8 +1,8 @@
 import { defineEventHandler } from 'h3';
-import { isPraxisStorageConfigured } from '../../utils/praxis-storage';
+import { isVorkStorageConfigured } from '../../utils/vork-storage';
 
 export default defineEventHandler(() => {
   return {
-    configured: isPraxisStorageConfigured(),
+    configured: isVorkStorageConfigured(),
   };
 });

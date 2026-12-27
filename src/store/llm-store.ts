@@ -7,11 +7,11 @@ import {
   type VAiProviderConfig,
 } from 'vork-ui';
 import {
-  PRAXIS_FREE_PROVIDER_ID,
+  VORK_FREE_PROVIDER_ID,
   type BuiltinLlmProviderType,
   type ILlmServerStatus,
   type ILlmSettings,
-  type IPraxisFreeStatus,
+  type IVorkFreeStatus,
   type LlmProviderType,
 } from '@/types/llm';
 import { fetchServerLlmConfig } from '@/api/llm-client';
@@ -121,15 +121,15 @@ const DEFAULT_SERVER_STATUS: ILlmServerStatus = {
   qwen: false,
 };
 
-const DEFAULT_PRAXIS_FREE_STATUS: IPraxisFreeStatus = {
+const DEFAULT_VORK_FREE_STATUS: IVorkFreeStatus = {
   configured: false,
   defaultModelId: '',
   models: [],
 };
 
-const buildPraxisFreeProvider = (status: IPraxisFreeStatus): VAiProviderConfig => ({
-  id: PRAXIS_FREE_PROVIDER_ID,
-  name: 'Praxis 免费通道 (Free)',
+const buildVorkFreeProvider = (status: IVorkFreeStatus): VAiProviderConfig => ({
+  id: VORK_FREE_PROVIDER_ID,
+  name: 'Vork 免费通道 (Free)',
   baseUrl: '',
   apiKey: '',
   enabled: true,
@@ -143,7 +143,7 @@ const buildPraxisFreeProvider = (status: IPraxisFreeStatus): VAiProviderConfig =
 
 const stripApiKeys = (list: readonly VAiProviderConfig[]): VAiProviderConfig[] => {
   return cloneAiProviderConfigs(list)
-    .filter((provider) => provider.id !== PRAXIS_FREE_PROVIDER_ID)
+    .filter((provider) => provider.id !== VORK_FREE_PROVIDER_ID)
     .map((provider) => ({
       ...provider,
       apiKey: '',
@@ -217,7 +217,7 @@ export const useLlmStore = defineStore('llm', () => {
   const activeModelByProvider = ref<Record<string, string>>(initial.activeModelByProvider);
   const useDemoFallback = ref<boolean>(initial.useDemoFallback);
   const serverStatus = ref<ILlmServerStatus>({ ...DEFAULT_SERVER_STATUS });
-  const praxisFree = ref<IPraxisFreeStatus>({ ...DEFAULT_PRAXIS_FREE_STATUS });
+  const vorkFree = ref<IVorkFreeStatus>({ ...DEFAULT_VORK_FREE_STATUS });
   const isSettingsOpen = ref<boolean>(false);
 
   const persistSettings = (): void => {
@@ -269,8 +269,8 @@ export const useLlmStore = defineStore('llm', () => {
   });
 
   const isProviderServerConfigured = (providerId: string): boolean => {
-    if (providerId === PRAXIS_FREE_PROVIDER_ID) {
-      return praxisFree.value.configured;
+    if (providerId === VORK_FREE_PROVIDER_ID) {
+      return vorkFree.value.configured;
     }
     if (providerId in serverStatus.value) {
       return serverStatus.value[providerId as BuiltinLlmProviderType];
@@ -293,29 +293,29 @@ export const useLlmStore = defineStore('llm', () => {
     return !hasActiveCredentials.value && useDemoFallback.value;
   });
 
-  const syncPraxisFreeProvider = (nextFree: IPraxisFreeStatus): void => {
-    praxisFree.value = nextFree;
-    const withoutFree = providers.value.filter((item) => item.id !== PRAXIS_FREE_PROVIDER_ID);
+  const syncVorkFreeProvider = (nextFree: IVorkFreeStatus): void => {
+    vorkFree.value = nextFree;
+    const withoutFree = providers.value.filter((item) => item.id !== VORK_FREE_PROVIDER_ID);
 
     if (nextFree.configured && nextFree.models.length > 0) {
-      const freeProvider = buildPraxisFreeProvider(nextFree);
+      const freeProvider = buildVorkFreeProvider(nextFree);
       providers.value = [freeProvider, ...withoutFree];
-      const savedFreeModel = activeModelByProvider.value[PRAXIS_FREE_PROVIDER_ID];
+      const savedFreeModel = activeModelByProvider.value[VORK_FREE_PROVIDER_ID];
       if (!savedFreeModel || !nextFree.models.some((item) => item.id === savedFreeModel)) {
         activeModelByProvider.value = {
           ...activeModelByProvider.value,
-          [PRAXIS_FREE_PROVIDER_ID]: nextFree.defaultModelId,
+          [VORK_FREE_PROVIDER_ID]: nextFree.defaultModelId,
         };
       }
-      // Auto-select Praxis Free when the currently active provider has no credentials
+      // Auto-select Vork Free when the currently active provider has no credentials
       if (!hasActiveCredentials.value) {
-        activeProviderId.value = PRAXIS_FREE_PROVIDER_ID;
+        activeProviderId.value = VORK_FREE_PROVIDER_ID;
       }
       return;
     }
 
     providers.value = withoutFree;
-    if (activeProviderId.value === PRAXIS_FREE_PROVIDER_ID) {
+    if (activeProviderId.value === VORK_FREE_PROVIDER_ID) {
       activeProviderId.value = withoutFree[0]?.id ?? DEFAULT_PROVIDERS[0].id;
     }
   };
@@ -330,7 +330,7 @@ export const useLlmStore = defineStore('llm', () => {
         ...DEFAULT_SERVER_STATUS,
         ...config.providers,
       };
-      syncPraxisFreeProvider(config.praxisFree ?? { ...DEFAULT_PRAXIS_FREE_STATUS });
+      syncVorkFreeProvider(config.vorkFree ?? { ...DEFAULT_VORK_FREE_STATUS });
     } catch {
       // Keep default false flags if offline
     }

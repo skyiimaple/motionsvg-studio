@@ -1,43 +1,43 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
-  checkPraxisFreeIpQuota,
-  checkPraxisFreeOrigin,
-  DEFAULT_PRAXIS_FREE_ORIGINS,
+  checkVorkFreeIpQuota,
+  checkVorkFreeOrigin,
+  DEFAULT_VORK_FREE_ORIGINS,
   parseAllowedOriginsEnv,
-  resetPraxisFreeGuardState,
-} from './praxis-free-guard.ts';
+  resetVorkFreeGuardState,
+} from './vork-free-guard.ts';
 
-describe('praxis-free-guard', () => {
+describe('vork-free-guard', () => {
   beforeEach(() => {
-    resetPraxisFreeGuardState();
+    resetVorkFreeGuardState();
   });
 
   it('allows configured production origin and rejects unknown or missing origins', () => {
-    const allowedOrigin = DEFAULT_PRAXIS_FREE_ORIGINS[0];
-    assert.equal(checkPraxisFreeOrigin(allowedOrigin, undefined).ok, true);
-    assert.equal(checkPraxisFreeOrigin(undefined, `${allowedOrigin}/gallery`).ok, true);
+    const allowedOrigin = DEFAULT_VORK_FREE_ORIGINS[0];
+    assert.equal(checkVorkFreeOrigin(allowedOrigin, undefined).ok, true);
+    assert.equal(checkVorkFreeOrigin(undefined, `${allowedOrigin}/gallery`).ok, true);
 
-    const missing = checkPraxisFreeOrigin(undefined, undefined);
+    const missing = checkVorkFreeOrigin(undefined, undefined);
     assert.equal(missing.ok, false);
     assert.equal(missing.statusCode, 403);
 
-    const evil = checkPraxisFreeOrigin('https://evil.example', undefined);
+    const evil = checkVorkFreeOrigin('https://evil.example', undefined);
     assert.equal(evil.ok, false);
     assert.equal(evil.statusCode, 403);
   });
 
   it('only allows localhost origins when allowLocalhost is enabled', () => {
     assert.equal(
-      checkPraxisFreeOrigin('http://localhost:3000', undefined, { allowLocalhost: false }).ok,
+      checkVorkFreeOrigin('http://localhost:3000', undefined, { allowLocalhost: false }).ok,
       false,
     );
     assert.equal(
-      checkPraxisFreeOrigin('http://localhost:3000', undefined, { allowLocalhost: true }).ok,
+      checkVorkFreeOrigin('http://localhost:3000', undefined, { allowLocalhost: true }).ok,
       true,
     );
     assert.equal(
-      checkPraxisFreeOrigin('http://127.0.0.1:3100', undefined, { allowLocalhost: true }).ok,
+      checkVorkFreeOrigin('http://127.0.0.1:3100', undefined, { allowLocalhost: true }).ok,
       true,
     );
   });
@@ -49,14 +49,14 @@ describe('praxis-free-guard', () => {
 
   it('enforces per-IP per-minute limit and resets after window passes', () => {
     const t0 = Date.parse('2026-12-26T04:00:00Z');
-    assert.equal(checkPraxisFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0).ok, true);
-    assert.equal(checkPraxisFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 1000).ok, true);
+    assert.equal(checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0).ok, true);
+    assert.equal(checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 1000).ok, true);
 
-    const blocked = checkPraxisFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 2000);
+    const blocked = checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 2000);
     assert.equal(blocked.ok, false);
     assert.equal(blocked.statusCode, 429);
 
-    const afterWindow = checkPraxisFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 61_000);
+    const afterWindow = checkVorkFreeIpQuota('1.2.3.4', 'generate', { rpmLimit: 2, dailyLimit: 10 }, t0 + 61_000);
     assert.equal(afterWindow.ok, true);
   });
 
@@ -65,14 +65,14 @@ describe('praxis-free-guard', () => {
     const afterMidnight = Date.parse('2026-12-26T16:10:00Z'); // 00:10 next day Asia/Shanghai
 
     assert.equal(
-      checkPraxisFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight).ok,
+      checkVorkFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight).ok,
       true,
     );
     assert.equal(
-      checkPraxisFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight + 1000).ok,
+      checkVorkFreeIpQuota('5.6.7.8', 'generate', { rpmLimit: 10, dailyLimit: 2 }, beforeMidnight + 1000).ok,
       true,
     );
-    const blocked = checkPraxisFreeIpQuota(
+    const blocked = checkVorkFreeIpQuota(
       '5.6.7.8',
       'generate',
       { rpmLimit: 10, dailyLimit: 2 },
@@ -82,7 +82,7 @@ describe('praxis-free-guard', () => {
     assert.equal(blocked.statusCode, 429);
     assert.match(blocked.message ?? '', /今日免费通道次数已达上限/);
 
-    const nextDay = checkPraxisFreeIpQuota(
+    const nextDay = checkVorkFreeIpQuota(
       '5.6.7.8',
       'generate',
       { rpmLimit: 10, dailyLimit: 2 },

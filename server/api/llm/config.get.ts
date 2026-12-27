@@ -1,13 +1,13 @@
 import { defineEventHandler } from 'h3';
-import { getConfiguredProviders, getPraxisFreeStatus } from '../../utils/llm-provider';
+import { getConfiguredProviders, getVorkFreeStatus } from '../../utils/llm-provider';
 
 export default defineEventHandler(async () => {
-  const [providers, praxisFree] = await Promise.all([
+  const [providers, vorkFree] = await Promise.all([
     Promise.resolve(getConfiguredProviders()),
-    getPraxisFreeStatus(),
+    getVorkFreeStatus(),
   ]);
   return {
     providers,
-    praxisFree,
+    vorkFree,
   };
 });

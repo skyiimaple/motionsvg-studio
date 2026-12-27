@@ -103,6 +103,7 @@ const pruneProjectSnapshots = (
 
 const createProjectFromTemplate = (template: IShowcaseTemplate): IAnimationProject => {
   const now = Date.now();
+  const suffix = Math.random().toString(36).slice(2, 6);
   return {
     id: `proj-${template.id}-${now}`,
     title: template.title,
@@ -114,13 +115,13 @@ const createProjectFromTemplate = (template: IShowcaseTemplate): IAnimationProje
     scenes: cloneScenes(template.scenes),
     chatHistory: [
       {
-        id: `msg-prompt-${now}`,
+        id: `msg-prompt-${now}-${suffix}`,
         role: 'user',
         content: template.prompt,
         createdAt: new Date(now - 1000).toISOString(),
       },
       {
-        id: `msg-init-${now}`,
+        id: `msg-init-${now}-${suffix}`,
         role: 'assistant',
         content: `已载入模板《${template.title}》。上方为该模板对应的参考提示词，你可以直接播放预览，或继续发送指令微调动效与分镜。`,
         createdAt: new Date(now).toISOString(),
@@ -170,18 +171,37 @@ export const useProjectStore = defineStore('project', () => {
   const isSyncingCloud = ref<boolean>(false);
   let activeAbortController: AbortController | null = null;
   let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingCloudSyncSnapshot: {
+    project: IAnimationProject;
+    includeChatHistory: boolean;
+  } | null = null;
   const syncedCloudProjectIds = new Set<string>();
 
-  const syncProjectToCloudNow = async (includeChatHistory = false): Promise<void> => {
+  const cloneProjectSnapshot = (source: IAnimationProject): IAnimationProject => ({
+    ...source,
+    scenes: cloneScenes(source.scenes),
+    chatHistory: source.chatHistory.map((m) => ({ ...m })),
+    artifacts: source.artifacts ? source.artifacts.map((a) => ({ ...a })) : [],
+  });
+
+  const syncProjectToCloudNow = async (
+    includeChatHistory = false,
+    targetProject?: IAnimationProject,
+  ): Promise<void> => {
     if (!import.meta.client || !cloudStorageEnabled.value) {
       return;
     }
-    const snapshot = project.value;
+    const snapshot = targetProject ?? project.value;
     const shouldIncludeChat = includeChatHistory || !syncedCloudProjectIds.has(snapshot.id);
+    const payload =
+      shouldIncludeChat && snapshot.chatHistory.length > 200
+        ? { ...snapshot, chatHistory: snapshot.chatHistory.slice(-200) }
+        : snapshot;
     isSyncingCloud.value = true;
     try {
-      await upsertCloudProject(snapshot, shouldIncludeChat);
+      await upsertCloudProject(payload, shouldIncludeChat);
       syncedCloudProjectIds.add(snapshot.id);
+      void refreshCloudProjects();
     } catch {
       // Cloud sync is best-effort; localStorage remains authoritative fallback
     } finally {
@@ -193,12 +213,31 @@ export const useProjectStore = defineStore('project', () => {
     if (!import.meta.client || !cloudStorageEnabled.value) {
       return;
     }
+    const currentSnapshot = cloneProjectSnapshot(project.value);
+    if (pendingCloudSyncSnapshot && pendingCloudSyncSnapshot.project.id !== currentSnapshot.id) {
+      const previous = pendingCloudSyncSnapshot;
+      pendingCloudSyncSnapshot = null;
+      if (cloudSyncTimer) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = null;
+      }
+      void syncProjectToCloudNow(previous.includeChatHistory, previous.project);
+    }
+    pendingCloudSyncSnapshot = {
+      project: currentSnapshot,
+      includeChatHistory:
+        includeChatHistory || Boolean(pendingCloudSyncSnapshot?.includeChatHistory),
+    };
     if (cloudSyncTimer) {
       clearTimeout(cloudSyncTimer);
     }
     cloudSyncTimer = setTimeout(() => {
+      const next = pendingCloudSyncSnapshot;
+      pendingCloudSyncSnapshot = null;
       cloudSyncTimer = null;
-      void syncProjectToCloudNow(includeChatHistory);
+      if (next) {
+        void syncProjectToCloudNow(next.includeChatHistory, next.project);
+      }
     }, 800);
   };
 
@@ -207,19 +246,26 @@ export const useProjectStore = defineStore('project', () => {
       return;
     }
     const currentId = project.value.id;
+    const currentSnapshot = cloneProjectSnapshot(project.value);
     if (!syncedCloudProjectIds.has(currentId)) {
-      void syncProjectToCloudNow(true);
+      void syncProjectToCloudNow(true, currentSnapshot);
       return;
     }
     void (async () => {
       try {
-        await upsertCloudProject(project.value, false);
+        await upsertCloudProject(currentSnapshot, false);
         await appendCloudProjectMessages(currentId, messages);
+        void refreshCloudProjects();
       } catch {
         // Fallback to full upsert if project was removed remotely
         try {
-          await upsertCloudProject(project.value, true);
+          const fallbackPayload =
+            currentSnapshot.chatHistory.length > 200
+              ? { ...currentSnapshot, chatHistory: currentSnapshot.chatHistory.slice(-200) }
+              : currentSnapshot;
+          await upsertCloudProject(fallbackPayload, true);
           syncedCloudProjectIds.add(currentId);
+          void refreshCloudProjects();
         } catch {
           // Ignore transient network errors
         }
@@ -227,7 +273,10 @@ export const useProjectStore = defineStore('project', () => {
     })();
   };
 
-  const persistProject = (options?: { skipCloudSync?: boolean; includeChatHistory?: boolean }): void => {
+  const persistProject = (options?: {
+    skipCloudSync?: boolean;
+    includeChatHistory?: boolean;
+  }): void => {
     if (!import.meta.client) {
       return;
     }
@@ -303,7 +352,7 @@ export const useProjectStore = defineStore('project', () => {
     visibility?: 'HIDDEN' | 'PUBLIC';
   }): Promise<IProjectArtifactRef & { shareUrl: string }> => {
     if (!cloudStorageEnabled.value) {
-      throw new Error('服务端尚未配置云端存储（PRAXIS_FILE_TOKEN）。');
+      throw new Error('服务端尚未配置云端存储（VORK_SERVER_FILE_TOKEN）。');
     }
     const uploaded = await uploadCloudArtifact({
       projectId: project.value.id,
@@ -313,10 +362,10 @@ export const useProjectStore = defineStore('project', () => {
       visibility: options.visibility ?? 'PUBLIC',
     });
     const existing = Array.isArray(project.value.artifacts) ? project.value.artifacts : [];
-    project.value.artifacts = [uploaded, ...existing.filter((a) => a.fileId !== uploaded.fileId)].slice(
-      0,
-      30,
-    );
+    project.value.artifacts = [
+      uploaded,
+      ...existing.filter((a) => a.fileId !== uploaded.fileId),
+    ].slice(0, 30);
     persistProject({ skipCloudSync: true });
     await syncProjectToCloudNow(false);
     void refreshCloudProjects();
@@ -354,7 +403,7 @@ export const useProjectStore = defineStore('project', () => {
     activeSceneIndex.value = 0;
     uploadedSvg.value = null;
     workspaceView.value = 'workspace';
-    persistProject();
+    persistProject({ skipCloudSync: true });
   };
 
   const setProjectTitle = (title: string): void => {
@@ -531,6 +580,7 @@ export const useProjectStore = defineStore('project', () => {
       if (project.value.mode === 'svg') {
         let nextSvg = '';
         let summaryText = '';
+        let llmMeta: Pick<IChatMessage, 'provider' | 'model' | 'usage'> = {};
 
         if (shouldUseRealLlm) {
           const systemPrompt = buildSingleSvgSystemPrompt(
@@ -559,6 +609,11 @@ export const useProjectStore = defineStore('project', () => {
           );
           nextSvg = parseSingleSvgResponse(response.content);
           summaryText = `已通过 ${llmStore.settings.model} 生成矢量 SVG 动效。`;
+          llmMeta = {
+            provider: String(llmStore.settings.provider),
+            model: llmStore.settings.model,
+            ...(response.usage ? { usage: response.usage } : {}),
+          };
         } else {
           nextSvg = generateDemoSingleSvg(
             trimmedPrompt,
@@ -583,6 +638,7 @@ export const useProjectStore = defineStore('project', () => {
         appendChatMessage({
           role: 'assistant',
           content: summaryText,
+          ...llmMeta,
           snapshotScenes: cloneScenes(project.value.scenes),
         });
         persistProject({ skipCloudSync: true });
@@ -595,6 +651,7 @@ export const useProjectStore = defineStore('project', () => {
         const current = activeScene.value;
         let updatedScene: ISceneItem;
         let summaryText = '';
+        let llmMeta: Pick<IChatMessage, 'provider' | 'model' | 'usage'> = {};
 
         if (shouldUseRealLlm) {
           const systemPrompt = buildMultiSceneSystemPrompt(
@@ -624,6 +681,11 @@ export const useProjectStore = defineStore('project', () => {
             current.title,
           );
           summaryText = `已更新第 ${activeSceneIndex.value + 1} 幕《${updatedScene.title}》。`;
+          llmMeta = {
+            provider: String(llmStore.settings.provider),
+            model: llmStore.settings.model,
+            ...(response.usage ? { usage: response.usage } : {}),
+          };
         } else {
           const demo = generateDemoMultiScenes(
             trimmedPrompt,
@@ -643,6 +705,7 @@ export const useProjectStore = defineStore('project', () => {
         appendChatMessage({
           role: 'assistant',
           content: summaryText,
+          ...llmMeta,
           snapshotScenes: cloneScenes(project.value.scenes),
         });
         persistProject({ skipCloudSync: true });
@@ -654,6 +717,7 @@ export const useProjectStore = defineStore('project', () => {
       let resultTitle = trimmedPrompt.slice(0, 28);
       let resultSummary = '';
       let nextScenes: ISceneItem[] = [];
+      let llmMeta: Pick<IChatMessage, 'provider' | 'model' | 'usage'> = {};
 
       if (shouldUseRealLlm) {
         const systemPrompt = buildMultiSceneSystemPrompt(
@@ -689,6 +753,11 @@ export const useProjectStore = defineStore('project', () => {
         resultTitle = parsed.title;
         resultSummary = parsed.summary;
         nextScenes = parsed.scenes;
+        llmMeta = {
+          provider: String(llmStore.settings.provider),
+          model: llmStore.settings.model,
+          ...(response.usage ? { usage: response.usage } : {}),
+        };
       } else {
         const demo = generateDemoMultiScenes(
           trimmedPrompt,
@@ -707,6 +776,7 @@ export const useProjectStore = defineStore('project', () => {
       appendChatMessage({
         role: 'assistant',
         content: resultSummary,
+        ...llmMeta,
         snapshotScenes: cloneScenes(project.value.scenes),
       });
       persistProject({ skipCloudSync: true });

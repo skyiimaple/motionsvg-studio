@@ -1,32 +1,32 @@
 import type { ILlmServerNormalizedResponse, ILlmServerRequestBody } from './llm-provider';
 
-export class PraxisGatewayError extends Error {
+export class VorkGatewayError extends Error {
   readonly statusCode: number;
   readonly statusMessage: string;
 
   constructor(statusCode: number, statusMessage: string) {
     super(statusMessage);
-    this.name = 'PraxisGatewayError';
+    this.name = 'VorkGatewayError';
     this.statusCode = statusCode;
     this.statusMessage = statusMessage;
   }
 }
 
-export const PRAXIS_FREE_PROVIDER_ID = 'praxis-free' as const;
-export const DEFAULT_PRAXIS_API_BASE = 'https://api.vorkweb.cn/api/v1';
+export const VORK_FREE_PROVIDER_ID = 'vork-free' as const;
+export const DEFAULT_VORK_SERVER_API_BASE = 'https://api.vorkweb.cn/api/v1';
 
 const CATALOG_CACHE_TTL_MS = 60_000;
 const CATALOG_TIMEOUT_MS = 5_000;
 const INVOKE_TIMEOUT_MS = 120_000;
 
-export interface IPraxisGatewayConfig {
+export interface IVorkGatewayConfig {
   apiBase: string;
   token: string;
   freePlatform: string;
   freeModel: string;
 }
 
-export interface IPraxisFreeModelOption {
+export interface IVorkFreeModelOption {
   id: string;
   label: string;
   platformCode: string;
@@ -34,13 +34,13 @@ export interface IPraxisFreeModelOption {
   model: string;
 }
 
-export interface IPraxisFreeStatus {
+export interface IVorkFreeStatus {
   configured: boolean;
   defaultModelId: string;
-  models: IPraxisFreeModelOption[];
+  models: IVorkFreeModelOption[];
 }
 
-interface IPraxisCatalogPlatform {
+interface IVorkCatalogPlatform {
   code: string;
   name: string;
   defaultModel: string;
@@ -50,28 +50,28 @@ interface IPraxisCatalogPlatform {
 interface ICatalogCacheEntry {
   cacheKey: string;
   expiresAt: number;
-  value: IPraxisFreeStatus;
+  value: IVorkFreeStatus;
 }
 
 let catalogCache: ICatalogCacheEntry | null = null;
 
-export const resetPraxisCatalogCache = (): void => {
+export const resetVorkCatalogCache = (): void => {
   catalogCache = null;
 };
 
-export const normalizePraxisApiBase = (raw?: string): string => {
+export const normalizeVorkApiBase = (raw?: string): string => {
   const trimmed = (raw ?? '').trim().replace(/\/+$/, '');
   if (!trimmed) {
-    return DEFAULT_PRAXIS_API_BASE;
+    return DEFAULT_VORK_SERVER_API_BASE;
   }
   return /\/api\/v\d+$/i.test(trimmed) ? trimmed : `${trimmed}/api/v1`;
 };
 
-export const encodePraxisFreeModelId = (platformCode: string, model: string): string => {
+export const encodeVorkFreeModelId = (platformCode: string, model: string): string => {
   return `${platformCode.trim()}/${model.trim()}`;
 };
 
-export const parsePraxisFreeModelId = (
+export const parseVorkFreeModelId = (
   rawModelId: string | undefined,
   fallbackPlatform?: string,
   fallbackModel?: string,
@@ -96,7 +96,7 @@ const asRecord = (value: unknown): Record<string, unknown> => {
   return {};
 };
 
-const unwrapPraxisData = <T>(payload: unknown): T => {
+const unwrapVorkData = <T>(payload: unknown): T => {
   const record = asRecord(payload);
   if ('data' in record && record.data !== undefined) {
     return record.data as T;
@@ -104,7 +104,7 @@ const unwrapPraxisData = <T>(payload: unknown): T => {
   return payload as T;
 };
 
-const readPraxisErrorMessage = (payload: unknown, fallback: string): string => {
+const readVorkErrorMessage = (payload: unknown, fallback: string): string => {
   const record = asRecord(payload);
   if (typeof record.message === 'string' && record.message.trim()) {
     return record.message.trim();
@@ -117,17 +117,17 @@ const readPraxisErrorMessage = (payload: unknown, fallback: string): string => {
 };
 
 const buildCatalogModels = (
-  platforms: IPraxisCatalogPlatform[],
+  platforms: IVorkCatalogPlatform[],
   freePlatform: string,
   freeModel: string,
-): IPraxisFreeStatus => {
+): IVorkFreeStatus => {
   const targetPlatform = freePlatform.trim();
   const targetModel = freeModel.trim();
   const filtered = targetPlatform
     ? platforms.filter((item) => item.code === targetPlatform)
     : platforms;
 
-  const models: IPraxisFreeModelOption[] = [];
+  const models: IVorkFreeModelOption[] = [];
   const seen = new Set<string>();
 
   for (const platform of filtered) {
@@ -140,7 +140,7 @@ const buildCatalogModels = (
       if (!model) {
         continue;
       }
-      const id = encodePraxisFreeModelId(platform.code, model);
+      const id = encodeVorkFreeModelId(platform.code, model);
       if (seen.has(id)) {
         continue;
       }
@@ -156,7 +156,7 @@ const buildCatalogModels = (
   }
 
   if (targetPlatform && targetModel) {
-    const explicitId = encodePraxisFreeModelId(targetPlatform, targetModel);
+    const explicitId = encodeVorkFreeModelId(targetPlatform, targetModel);
     if (!seen.has(explicitId)) {
       models.unshift({
         id: explicitId,
@@ -192,13 +192,13 @@ const buildCatalogModels = (
   };
 };
 
-const buildStaticFallback = (config: IPraxisGatewayConfig): IPraxisFreeStatus => {
+const buildStaticFallback = (config: IVorkGatewayConfig): IVorkFreeStatus => {
   const platform = config.freePlatform.trim();
   const model = config.freeModel.trim();
   if (!platform || !model) {
     return { configured: false, defaultModelId: '', models: [] };
   }
-  const id = encodePraxisFreeModelId(platform, model);
+  const id = encodeVorkFreeModelId(platform, model);
   return {
     configured: true,
     defaultModelId: id,
@@ -214,16 +214,16 @@ const buildStaticFallback = (config: IPraxisGatewayConfig): IPraxisFreeStatus =>
   };
 };
 
-export const fetchPraxisFreeCatalog = async (
-  config: IPraxisGatewayConfig,
+export const fetchVorkFreeCatalog = async (
+  config: IVorkGatewayConfig,
   fetcher: typeof fetch = fetch,
-): Promise<IPraxisFreeStatus> => {
+): Promise<IVorkFreeStatus> => {
   const token = config.token.trim();
   if (!token) {
     return { configured: false, defaultModelId: '', models: [] };
   }
 
-  const apiBase = normalizePraxisApiBase(config.apiBase);
+  const apiBase = normalizeVorkApiBase(config.apiBase);
   const cacheKey = `${apiBase}|${token}|${config.freePlatform.trim()}|${config.freeModel.trim()}`;
   const now = Date.now();
   if (catalogCache && catalogCache.cacheKey === cacheKey && catalogCache.expiresAt > now) {
@@ -248,8 +248,8 @@ export const fetchPraxisFreeCatalog = async (
     }
 
     const payload = (await response.json()) as unknown;
-    const rawList = unwrapPraxisData<unknown>(payload);
-    const platforms: IPraxisCatalogPlatform[] = Array.isArray(rawList)
+    const rawList = unwrapVorkData<unknown>(payload);
+    const platforms: IVorkCatalogPlatform[] = Array.isArray(rawList)
       ? rawList
           .map((item) => asRecord(item))
           .filter((item) => typeof item.code === 'string' && item.code.trim().length > 0)
@@ -281,24 +281,24 @@ export const fetchPraxisFreeCatalog = async (
   }
 };
 
-export const invokePraxisFreeModel = async (
-  config: IPraxisGatewayConfig,
+export const invokeVorkFreeModel = async (
+  config: IVorkGatewayConfig,
   body: ILlmServerRequestBody,
   fetcher: typeof fetch = fetch,
 ): Promise<ILlmServerNormalizedResponse> => {
   const token = config.token.trim();
   if (!token) {
-    throw new PraxisGatewayError(503, '服务端尚未配置 Praxis 免费通道令牌（PRAXIS_AI_TOKEN）。');
+    throw new VorkGatewayError(503, '服务端尚未配置 Vork 免费通道令牌（VORK_SERVER_AI_TOKEN）。');
   }
 
-  let { platformCode, model } = parsePraxisFreeModelId(
+  let { platformCode, model } = parseVorkFreeModelId(
     body.model,
     config.freePlatform,
     config.freeModel,
   );
 
   if (!platformCode || !model) {
-    const catalog = await fetchPraxisFreeCatalog(config, fetcher);
+    const catalog = await fetchVorkFreeCatalog(config, fetcher);
     const fallbackItem =
       catalog.models.find((item) => item.id === catalog.defaultModelId) ?? catalog.models[0];
     if (fallbackItem) {
@@ -308,13 +308,13 @@ export const invokePraxisFreeModel = async (
   }
 
   if (!platformCode) {
-    throw new PraxisGatewayError(
+    throw new VorkGatewayError(
       400,
-      '未找到可用的 Praxis 免费模型平台，请检查令牌授权或 PRAXIS_FREE_PLATFORM 配置。',
+      '未找到可用的 Vork 免费模型平台，请检查令牌授权或 VORK_SERVER_FREE_PLATFORM 配置。',
     );
   }
 
-  const apiBase = normalizePraxisApiBase(config.apiBase);
+  const apiBase = normalizeVorkApiBase(config.apiBase);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), INVOKE_TIMEOUT_MS);
 
@@ -345,16 +345,16 @@ export const invokePraxisFreeModel = async (
     }
 
     if (!response.ok) {
-      throw new PraxisGatewayError(
+      throw new VorkGatewayError(
         response.status,
-        readPraxisErrorMessage(payload, `Praxis 免费网关调用失败（HTTP ${response.status}）`),
+        readVorkErrorMessage(payload, `Vork 免费网关调用失败（HTTP ${response.status}）`),
       );
     }
 
-    const data = asRecord(unwrapPraxisData<unknown>(payload));
+    const data = asRecord(unwrapVorkData<unknown>(payload));
     const content = typeof data.content === 'string' ? data.content : '';
     if (!content) {
-      throw new PraxisGatewayError(502, 'Praxis 免费网关返回空内容。');
+      throw new VorkGatewayError(502, 'Vork 免费网关返回空内容。');
     }
 
     const usage = asRecord(data.usage);
@@ -367,17 +367,17 @@ export const invokePraxisFreeModel = async (
       },
     };
   } catch (err) {
-    if (err instanceof PraxisGatewayError) {
+    if (err instanceof VorkGatewayError) {
       throw err;
     }
     const isAbort =
       (err instanceof DOMException && err.name === 'AbortError') ||
       (err instanceof Error && err.name === 'AbortError');
-    throw new PraxisGatewayError(
+    throw new VorkGatewayError(
       isAbort ? 504 : 502,
       isAbort
-        ? 'Praxis 免费网关请求超时，请稍后重试。'
-        : `Praxis 免费网关连接失败：${err instanceof Error ? err.message : '未知错误'}`,
+        ? 'Vork 免费网关请求超时，请稍后重试。'
+        : `Vork 免费网关连接失败：${err instanceof Error ? err.message : '未知错误'}`,
     );
   } finally {
     clearTimeout(timer);

@@ -1,13 +1,16 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createError, getCookie, setCookie, type H3Event } from 'h3';
-import { useRuntimeConfig } from '#imports';
-import { normalizePraxisApiBase } from './praxis-gateway';
+import { readServerEnvValue } from './env-config';
+import { normalizeVorkApiBase } from './vork-gateway';
+import { safeArtifactFilename, safePathSegment } from './vork-storage-helpers';
+
+export { safeArtifactFilename, safePathSegment };
 
 const OWNER_COOKIE_NAME = 'msvg_uid';
 const OWNER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const STORAGE_TIMEOUT_MS = 30_000;
 
-export interface IPraxisStorageConfig {
+export interface IVorkStorageConfig {
   apiBase: string;
   fileToken: string;
   sessionSecret: string;
@@ -25,29 +28,23 @@ export interface IUploadedArtifactResult {
   createdAt: string;
 }
 
-export const readPraxisStorageConfig = (): IPraxisStorageConfig => {
-  const runtime = useRuntimeConfig() as Record<string, unknown>;
-  const apiBase =
-    (process.env.PRAXIS_API_BASE ?? '').trim() || String(runtime.praxisApiBase ?? '').trim();
-  const fileToken =
-    (process.env.PRAXIS_FILE_TOKEN ?? '').trim() || String(runtime.praxisFileToken ?? '').trim();
-  const explicitSecret =
-    (process.env.STUDIO_SESSION_SECRET ?? '').trim() ||
-    String(runtime.studioSessionSecret ?? '').trim();
+export const readVorkStorageConfig = (): IVorkStorageConfig => {
+  const apiBase = readServerEnvValue('VORK_SERVER_API_BASE', 'vorkServerApiBase');
+  const fileToken = readServerEnvValue('VORK_SERVER_FILE_TOKEN', 'vorkServerFileToken');
+  const explicitSecret = readServerEnvValue('STUDIO_SESSION_SECRET', 'studioSessionSecret');
   const fallbackSeed =
     fileToken ||
-    (process.env.PRAXIS_AI_TOKEN ?? '').trim() ||
-    String(runtime.praxisAiToken ?? '').trim() ||
+    readServerEnvValue('VORK_SERVER_AI_TOKEN', 'vorkServerAiToken') ||
     'motionsvg-studio-local-dev-secret';
   return {
-    apiBase: normalizePraxisApiBase(apiBase),
+    apiBase: normalizeVorkApiBase(apiBase),
     fileToken,
     sessionSecret: explicitSecret || fallbackSeed,
   };
 };
 
-export const isPraxisStorageConfigured = (): boolean => {
-  return readPraxisStorageConfig().fileToken.length > 0;
+export const isVorkStorageConfigured = (): boolean => {
+  return readVorkStorageConfig().fileToken.length > 0;
 };
 
 const signOwnerId = (ownerId: string, secret: string): string => {
@@ -78,7 +75,7 @@ const verifySignedCookie = (raw: string | undefined, secret: string): string | n
 };
 
 export const resolveStudioOwnerKey = (event: H3Event): string => {
-  const { sessionSecret } = readPraxisStorageConfig();
+  const { sessionSecret } = readVorkStorageConfig();
   const existing = verifySignedCookie(getCookie(event, OWNER_COOKIE_NAME), sessionSecret);
   if (existing) {
     return existing;
@@ -102,7 +99,7 @@ const asRecord = (value: unknown): Record<string, unknown> => {
   return {};
 };
 
-const unwrapPraxisEnvelope = <T>(payload: unknown): T => {
+const unwrapVorkEnvelope = <T>(payload: unknown): T => {
   const record = asRecord(payload);
   if ('data' in record && record.data !== undefined) {
     return record.data as T;
@@ -110,7 +107,7 @@ const unwrapPraxisEnvelope = <T>(payload: unknown): T => {
   return payload as T;
 };
 
-const readPraxisError = (payload: unknown, fallback: string): string => {
+const readVorkError = (payload: unknown, fallback: string): string => {
   const record = asRecord(payload);
   if (typeof record.message === 'string' && record.message.trim()) {
     return record.message.trim();
@@ -122,15 +119,15 @@ const readPraxisError = (payload: unknown, fallback: string): string => {
   return fallback;
 };
 
-export const requestPraxisStorageJson = async <T>(
+export const requestVorkStorageJson = async <T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> => {
-  const { apiBase, fileToken } = readPraxisStorageConfig();
+  const { apiBase, fileToken } = readVorkStorageConfig();
   if (!fileToken) {
     throw createError({
       statusCode: 503,
-      statusMessage: '服务端尚未配置 Praxis 文件库令牌（PRAXIS_FILE_TOKEN）。',
+      statusMessage: '服务端尚未配置 Vork 文件库令牌（VORK_SERVER_FILE_TOKEN）。',
     });
   }
 
@@ -165,30 +162,28 @@ export const requestPraxisStorageJson = async <T>(
     if (!response.ok) {
       throw createError({
         statusCode: response.status,
-        statusMessage: readPraxisError(payload, `Praxis 存储服务请求失败（HTTP ${response.status}）`),
+        statusMessage: readVorkError(
+          payload,
+          `Vork 存储服务请求失败（HTTP ${response.status}）`,
+        ),
       });
     }
 
-    return unwrapPraxisEnvelope<T>(payload);
+    return unwrapVorkEnvelope<T>(payload);
   } catch (err) {
     if (err && typeof err === 'object' && 'statusCode' in err) {
       throw err;
     }
     throw createError({
       statusCode: 502,
-      statusMessage: `连接 Praxis 存储服务失败：${err instanceof Error ? err.message : '未知错误'}`,
+      statusMessage: `连接 Vork 存储服务失败：${err instanceof Error ? err.message : '未知错误'}`,
     });
   } finally {
     clearTimeout(timer);
   }
 };
 
-const safePathSegment = (raw: string, fallback: string): string => {
-  const cleaned = raw.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
-  return cleaned.slice(0, 64) || fallback;
-};
-
-export const uploadStudioArtifactToPraxis = async (options: {
+export const uploadStudioArtifactToVork = async (options: {
   ownerKey: string;
   projectId: string;
   filename: string;
@@ -197,17 +192,17 @@ export const uploadStudioArtifactToPraxis = async (options: {
   bytes: Uint8Array;
   mimeType: string;
 }): Promise<IUploadedArtifactResult> => {
-  const { apiBase, fileToken } = readPraxisStorageConfig();
+  const { apiBase, fileToken } = readVorkStorageConfig();
   if (!fileToken) {
     throw createError({
       statusCode: 503,
-      statusMessage: '服务端尚未配置 Praxis 文件库令牌（PRAXIS_FILE_TOKEN）。',
+      statusMessage: '服务端尚未配置 Vork 文件库令牌（VORK_SERVER_FILE_TOKEN）。',
     });
   }
 
   const safeOwner = safePathSegment(options.ownerKey.replace(':', '-'), 'guest');
   const safeProject = safePathSegment(options.projectId, 'project');
-  const safeName = safePathSegment(options.filename, `artifact.${options.format}`);
+  const safeName = safeArtifactFilename(options.filename, options.format);
   const relativePath = `motionsvg/${safeOwner}/${safeProject}/${Date.now()}-${safeName}`;
 
   const form = new FormData();
@@ -222,7 +217,7 @@ export const uploadStudioArtifactToPraxis = async (options: {
   form.set('relativePath', relativePath);
   form.set('visibility', options.visibility);
 
-  const uploaded = await requestPraxisStorageJson<Record<string, unknown>>('admin/files', {
+  const uploaded = await requestVorkStorageJson<Record<string, unknown>>('admin/files', {
     method: 'POST',
     body: form,
   });

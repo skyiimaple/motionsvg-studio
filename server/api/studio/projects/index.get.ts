@@ -1,5 +1,5 @@
 import { defineEventHandler, getQuery } from 'h3';
-import { requestPraxisStorageJson, resolveStudioOwnerKey } from '../../../utils/praxis-storage';
+import { requestVorkStorageJson, resolveStudioOwnerKey } from '../../../utils/vork-storage';
 
 export default defineEventHandler(async (event) => {
   const ownerKey = resolveStudioOwnerKey(event);
@@ -11,5 +11,5 @@ export default defineEventHandler(async (event) => {
     pageIndex: String(pageIndex),
     pageSize: String(pageSize),
   });
-  return requestPraxisStorageJson(`motionsvg/projects?${qs.toString()}`);
+  return requestVorkStorageJson(`motionsvg/projects?${qs.toString()}`);
 });

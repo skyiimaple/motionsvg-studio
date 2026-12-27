@@ -1,11 +1,12 @@
 import { createError, defineEventHandler, readMultipartFormData } from 'h3';
-import { assertLlmRateLimit } from '../../utils/llm-request-guard';
-import { resolveStudioOwnerKey, uploadStudioArtifactToPraxis } from '../../utils/praxis-storage';
+import { assertLlmRateLimit, assertStudioOrigin } from '../../utils/llm-request-guard';
+import { resolveStudioOwnerKey, uploadStudioArtifactToVork } from '../../utils/vork-storage';
 
 const ALLOWED_FORMATS = new Set(['svg', 'html', 'vue', 'gif', 'webm', 'mp4']);
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export default defineEventHandler(async (event) => {
+  assertStudioOrigin(event);
   assertLlmRateLimit(event, 'artifact-upload', 20);
   const parts = await readMultipartFormData(event);
   if (!parts || parts.length === 0) {
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
   const filename = readField('filename') || filePart.filename || `motionsvg-artifact.${format}`;
   const ownerKey = resolveStudioOwnerKey(event);
 
-  return uploadStudioArtifactToPraxis({
+  return uploadStudioArtifactToVork({
     ownerKey,
     projectId,
     filename,

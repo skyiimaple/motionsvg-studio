@@ -1,11 +1,11 @@
-export const PRAXIS_FREE_PROVIDER_ID = 'praxis-free' as const;
+export const VORK_FREE_PROVIDER_ID = 'vork-free' as const;
 
 export type BuiltinLlmProviderType =
   'openai' | 'anthropic' | 'gemini' | 'kimi' | 'glm' | 'deepseek' | 'qwen';
 
 export type LlmProviderType =
   | BuiltinLlmProviderType
-  | typeof PRAXIS_FREE_PROVIDER_ID
+  | typeof VORK_FREE_PROVIDER_ID
   | 'custom'
   | (string & {});
 
@@ -18,7 +18,7 @@ export interface ILlmSettings {
 
 export type ILlmServerStatus = Record<BuiltinLlmProviderType, boolean>;
 
-export interface IPraxisFreeModelOption {
+export interface IVorkFreeModelOption {
   id: string;
   label: string;
   platformCode: string;
@@ -26,15 +26,15 @@ export interface IPraxisFreeModelOption {
   model: string;
 }
 
-export interface IPraxisFreeStatus {
+export interface IVorkFreeStatus {
   configured: boolean;
   defaultModelId: string;
-  models: IPraxisFreeModelOption[];
+  models: IVorkFreeModelOption[];
 }
 
 export interface IServerLlmConfigResponse {
   providers: ILlmServerStatus;
-  praxisFree?: IPraxisFreeStatus;
+  vorkFree?: IVorkFreeStatus;
 }
 
 export interface ILlmMessage {

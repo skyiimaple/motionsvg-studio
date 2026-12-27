@@ -1,29 +1,29 @@
-export const DEFAULT_PRAXIS_FREE_ORIGINS = ['https://svg.vorkweb.cn'] as const;
-export const DEFAULT_PRAXIS_FREE_IP_RPM = 5;
-export const DEFAULT_PRAXIS_FREE_IP_DAILY_LIMIT = 30;
-export const DEFAULT_PRAXIS_FREE_TEST_IP_DAILY_LIMIT = 10;
+export const DEFAULT_VORK_FREE_ORIGINS = ['https://svg.vorkweb.cn'] as const;
+export const DEFAULT_VORK_SERVER_FREE_IP_RPM = 5;
+export const DEFAULT_VORK_SERVER_FREE_IP_DAILY_LIMIT = 30;
+export const DEFAULT_VORK_SERVER_FREE_TEST_IP_DAILY_LIMIT = 10;
 
 const MINUTE_WINDOW_MS = 60_000;
 const minuteBuckets = new Map<string, number[]>();
 const dailyBuckets = new Map<string, { day: string; count: number }>();
 
-export interface IPraxisFreeOriginOptions {
+export interface IVorkFreeOriginOptions {
   allowedOrigins?: readonly string[];
   allowLocalhost?: boolean;
 }
 
-export interface IPraxisFreeQuotaOptions {
+export interface IVorkFreeQuotaOptions {
   rpmLimit?: number;
   dailyLimit?: number;
 }
 
-export interface IPraxisFreeCheckResult {
+export interface IVorkFreeCheckResult {
   ok: boolean;
   statusCode?: number;
   message?: string;
 }
 
-export const resetPraxisFreeGuardState = (): void => {
+export const resetVorkFreeGuardState = (): void => {
   minuteBuckets.clear();
   dailyBuckets.clear();
 };
@@ -47,13 +47,13 @@ const normalizeOrigin = (raw: string): string | null => {
 export const parseAllowedOriginsEnv = (raw?: string): string[] => {
   const trimmed = (raw ?? '').trim();
   if (!trimmed) {
-    return [...DEFAULT_PRAXIS_FREE_ORIGINS];
+    return [...DEFAULT_VORK_FREE_ORIGINS];
   }
   const origins = trimmed
     .split(',')
     .map((item) => normalizeOrigin(item))
     .filter((item): item is string => Boolean(item));
-  return origins.length > 0 ? origins : [...DEFAULT_PRAXIS_FREE_ORIGINS];
+  return origins.length > 0 ? origins : [...DEFAULT_VORK_FREE_ORIGINS];
 };
 
 const isLocalhostOrigin = (origin: string): boolean => {
@@ -68,11 +68,11 @@ const isLocalhostOrigin = (origin: string): boolean => {
   }
 };
 
-export const checkPraxisFreeOrigin = (
+export const checkVorkFreeOrigin = (
   originHeader: string | undefined,
   refererHeader: string | undefined,
-  options: IPraxisFreeOriginOptions = {},
-): IPraxisFreeCheckResult => {
+  options: IVorkFreeOriginOptions = {},
+): IVorkFreeCheckResult => {
   const candidate =
     normalizeOrigin(originHeader ?? '') ?? normalizeOrigin(refererHeader ?? '');
   if (!candidate) {
@@ -83,7 +83,7 @@ export const checkPraxisFreeOrigin = (
     };
   }
 
-  const allowed = (options.allowedOrigins ?? DEFAULT_PRAXIS_FREE_ORIGINS)
+  const allowed = (options.allowedOrigins ?? DEFAULT_VORK_FREE_ORIGINS)
     .map((item) => normalizeOrigin(item))
     .filter((item): item is string => Boolean(item));
 
@@ -132,24 +132,24 @@ const pruneDailyBuckets = (today: string): void => {
   }
 };
 
-export const checkPraxisFreeIpQuota = (
+export const checkVorkFreeIpQuota = (
   ip: string,
   bucket: 'generate' | 'test',
-  options: IPraxisFreeQuotaOptions = {},
+  options: IVorkFreeQuotaOptions = {},
   nowMs = Date.now(),
-): IPraxisFreeCheckResult => {
+): IVorkFreeCheckResult => {
   const rpmLimit =
     typeof options.rpmLimit === 'number' && options.rpmLimit > 0
       ? Math.floor(options.rpmLimit)
-      : DEFAULT_PRAXIS_FREE_IP_RPM;
+      : DEFAULT_VORK_SERVER_FREE_IP_RPM;
   const defaultDaily =
-    bucket === 'test' ? DEFAULT_PRAXIS_FREE_TEST_IP_DAILY_LIMIT : DEFAULT_PRAXIS_FREE_IP_DAILY_LIMIT;
+    bucket === 'test' ? DEFAULT_VORK_SERVER_FREE_TEST_IP_DAILY_LIMIT : DEFAULT_VORK_SERVER_FREE_IP_DAILY_LIMIT;
   const dailyLimit =
     typeof options.dailyLimit === 'number' && options.dailyLimit > 0
       ? Math.floor(options.dailyLimit)
       : defaultDaily;
 
-  const key = `praxis-free:${bucket}:${ip || 'unknown'}`;
+  const key = `vork-free:${bucket}:${ip || 'unknown'}`;
   const today = shanghaiDayKey(nowMs);
 
   pruneMinuteBuckets(nowMs);

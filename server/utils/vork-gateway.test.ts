@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
-  DEFAULT_PRAXIS_API_BASE,
-  encodePraxisFreeModelId,
-  fetchPraxisFreeCatalog,
-  invokePraxisFreeModel,
-  normalizePraxisApiBase,
-  parsePraxisFreeModelId,
-  resetPraxisCatalogCache,
-  type IPraxisGatewayConfig,
-} from './praxis-gateway.ts';
+  DEFAULT_VORK_SERVER_API_BASE,
+  encodeVorkFreeModelId,
+  fetchVorkFreeCatalog,
+  invokeVorkFreeModel,
+  normalizeVorkApiBase,
+  parseVorkFreeModelId,
+  resetVorkCatalogCache,
+  type IVorkGatewayConfig,
+} from './vork-gateway.ts';
 
-const baseConfig = (overrides: Partial<IPraxisGatewayConfig> = {}): IPraxisGatewayConfig => ({
-  apiBase: DEFAULT_PRAXIS_API_BASE,
+const baseConfig = (overrides: Partial<IVorkGatewayConfig> = {}): IVorkGatewayConfig => ({
+  apiBase: DEFAULT_VORK_SERVER_API_BASE,
   token: 'vk_test_token_123',
   freePlatform: '',
   freeModel: '',
@@ -26,36 +26,36 @@ const jsonResponse = (data: unknown, status = 200): Response => {
   });
 };
 
-describe('praxis-gateway', () => {
+describe('vork-gateway', () => {
   beforeEach(() => {
-    resetPraxisCatalogCache();
+    resetVorkCatalogCache();
   });
 
-  it('normalizes praxis api base URLs consistently', () => {
-    assert.equal(normalizePraxisApiBase(''), DEFAULT_PRAXIS_API_BASE);
-    assert.equal(normalizePraxisApiBase('https://example.com/'), 'https://example.com/api/v1');
+  it('normalizes vork-server api base URLs consistently', () => {
+    assert.equal(normalizeVorkApiBase(''), DEFAULT_VORK_SERVER_API_BASE);
+    assert.equal(normalizeVorkApiBase('https://example.com/'), 'https://example.com/api/v1');
     assert.equal(
-      normalizePraxisApiBase('https://example.com/api/v1/'),
+      normalizeVorkApiBase('https://example.com/api/v1/'),
       'https://example.com/api/v1',
     );
   });
 
   it('encodes and parses platform/model pairs', () => {
-    const encoded = encodePraxisFreeModelId('openrouter', 'google/gemini-2.0-flash:free');
+    const encoded = encodeVorkFreeModelId('openrouter', 'google/gemini-2.0-flash:free');
     assert.equal(encoded, 'openrouter/google/gemini-2.0-flash:free');
-    assert.deepEqual(parsePraxisFreeModelId(encoded), {
+    assert.deepEqual(parseVorkFreeModelId(encoded), {
       platformCode: 'openrouter',
       model: 'google/gemini-2.0-flash:free',
     });
-    assert.deepEqual(parsePraxisFreeModelId('glm-4-flash', 'glm', ''), {
+    assert.deepEqual(parseVorkFreeModelId('glm-4-flash', 'glm', ''), {
       platformCode: 'glm',
       model: 'glm-4-flash',
     });
   });
 
-  it('returns unconfigured when PRAXIS_AI_TOKEN is empty', async () => {
+  it('returns unconfigured when VORK_SERVER_AI_TOKEN is empty', async () => {
     let called = false;
-    const status = await fetchPraxisFreeCatalog(baseConfig({ token: '' }), async () => {
+    const status = await fetchVorkFreeCatalog(baseConfig({ token: '' }), async () => {
       called = true;
       return jsonResponse({});
     });
@@ -64,7 +64,7 @@ describe('praxis-gateway', () => {
     assert.deepEqual(status.models, []);
   });
 
-  it('loads and caches catalog models from praxis with X-Vork-Token', async () => {
+  it('loads and caches catalog models from vork-server with X-Vork-Token', async () => {
     let fetchCount = 0;
     let seenToken = '';
     const mockFetch: typeof fetch = async (_url, init) => {
@@ -83,8 +83,8 @@ describe('praxis-gateway', () => {
       });
     };
 
-    const first = await fetchPraxisFreeCatalog(baseConfig(), mockFetch);
-    const second = await fetchPraxisFreeCatalog(baseConfig(), mockFetch);
+    const first = await fetchVorkFreeCatalog(baseConfig(), mockFetch);
+    const second = await fetchVorkFreeCatalog(baseConfig(), mockFetch);
 
     assert.equal(fetchCount, 1);
     assert.equal(seenToken, 'vk_test_token_123');
@@ -94,8 +94,8 @@ describe('praxis-gateway', () => {
     assert.deepEqual(second, first);
   });
 
-  it('falls back to explicit PRAXIS_FREE_PLATFORM/MODEL when catalog request fails', async () => {
-    const status = await fetchPraxisFreeCatalog(
+  it('falls back to explicit VORK_SERVER_FREE_PLATFORM/MODEL when catalog request fails', async () => {
+    const status = await fetchVorkFreeCatalog(
       baseConfig({ freePlatform: 'glm', freeModel: 'glm-4-flash' }),
       async () => jsonResponse({ message: 'unavailable' }, 503),
     );
@@ -104,7 +104,7 @@ describe('praxis-gateway', () => {
     assert.equal(status.models.length, 1);
   });
 
-  it('invokes praxis /ai/invoke and unwraps content and usage', async () => {
+  it('invokes vork-server /ai/invoke and unwraps content and usage', async () => {
     let capturedUrl = '';
     let capturedBody: Record<string, unknown> = {};
     const mockFetch: typeof fetch = async (url, init) => {
@@ -127,10 +127,10 @@ describe('praxis-gateway', () => {
       });
     };
 
-    const res = await invokePraxisFreeModel(
+    const res = await invokeVorkFreeModel(
       baseConfig(),
       {
-        provider: 'praxis-free',
+        provider: 'vork-free',
         model: 'glm/glm-4-flash',
         systemPrompt: 'Generate SVG',
         messages: [{ role: 'user', content: 'draw a star' }],
@@ -139,7 +139,7 @@ describe('praxis-gateway', () => {
       mockFetch,
     );
 
-    assert.equal(capturedUrl, `${DEFAULT_PRAXIS_API_BASE}/ai/invoke`);
+    assert.equal(capturedUrl, `${DEFAULT_VORK_SERVER_API_BASE}/ai/invoke`);
     assert.equal(capturedBody.platformCode, 'glm');
     assert.equal(capturedBody.model, 'glm-4-flash');
     assert.equal(capturedBody.callerApp, 'motionsvg-studio');
@@ -152,13 +152,13 @@ describe('praxis-gateway', () => {
     });
   });
 
-  it('propagates praxis quota error messages and status code', async () => {
+  it('propagates vork-server quota error messages and status code', async () => {
     await assert.rejects(
       () =>
-        invokePraxisFreeModel(
+        invokeVorkFreeModel(
           baseConfig({ freePlatform: 'glm', freeModel: 'glm-4-flash' }),
           {
-            provider: 'praxis-free',
+            provider: 'vork-free',
             model: 'glm/glm-4-flash',
             messages: [{ role: 'user', content: 'hi' }],
           },

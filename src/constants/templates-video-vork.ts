@@ -49,7 +49,7 @@ const BORDER = '#D6D3CD';
 const BORDER_SOFT = '#E7E5E0';
 
 const CH_UI = '#1E3A8A'; // Deep Ink Blue — vork-ui
-const CH_API = '#EA580C'; // Editorial Orange (Primary) — praxis HTTP API
+const CH_API = '#EA580C'; // Editorial Orange (Primary) — vork-server HTTP API
 const CH_WS = '#15803D'; // Forest Pine — workspace internal
 const PRIMARY = '#EA580C'; // Warm Editorial Orange (brand primary)
 const PRIMARY_BG = '#FFF7ED';
@@ -57,7 +57,7 @@ const PRIMARY_BG = '#FFF7ED';
 const CHAPTERS = [
   '全景',
   'vork-ui',
-  'praxis',
+  'vork-server',
   'vork-admin',
   'vork-blog',
   'vork-tool',
@@ -139,8 +139,8 @@ function renderOverviewScene(): ISceneItem {
   const uid = 've00';
   const leftNodes = [
     { y: 214, tag: 'NPM UI', title: 'vork-ui', sub: '零依赖 Vue 3 组件库 · ^1.1.1', color: CH_UI, bg: '#EFF6FF' },
-    { y: 326, tag: 'API', title: 'praxis', sub: 'NestJS + PostgreSQL · api.vorkweb.cn', color: CH_API, bg: '#FFF7ED' },
-    { y: 446, tag: 'WS', title: 'praxis-server', sub: '仓内 workspace 共享服务端包', color: CH_WS, bg: '#F0FDF4' },
+    { y: 326, tag: 'API', title: 'vork-server', sub: 'NestJS + PostgreSQL · api.vorkweb.cn', color: CH_API, bg: '#FFF7ED' },
+    { y: 446, tag: 'WS', title: 'server-core', sub: '仓内 workspace 共享服务端包', color: CH_WS, bg: '#F0FDF4' },
   ];
 
   const rightNodes = [
@@ -159,7 +159,7 @@ function renderOverviewScene(): ISceneItem {
     { d: 'M 428 256 L 428 296 L 616 296', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.0s', begin: '0.4s' },
     { d: 'M 428 296 L 428 366 L 616 366', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.2s', begin: '0.8s' },
     { d: 'M 428 366 L 428 436 L 616 436', color: CH_UI, dash: '', marker: `${uid}-arr-ui`, cls: '', dur: '3.4s', begin: '1.2s' },
-    // Orange HTTP lane (x=506, arrow pointing LEFT to praxis)
+    // Orange HTTP lane (x=506, arrow pointing LEFT to vork-server)
     { d: 'M 616 318 L 506 318 L 506 368 L 328 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '2.9s', begin: '0.2s' },
     { d: 'M 616 388 L 506 388 L 506 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '3.0s', begin: '0.7s' },
     { d: 'M 616 458 L 506 458 L 506 368', color: CH_API, dash: '5 4', marker: `${uid}-arr-api`, cls: 'v-flow', dur: '3.1s', begin: '1.1s' },
@@ -235,22 +235,22 @@ function renderOverviewScene(): ISceneItem {
     durationMs: 6000,
     transition: 'fade',
     subtitle:
-      'Vork · Praxis 全栈生态全景：1 个组件库、1 个统一后端，通过蓝/橙/绿三条独立通道连接 5 个业务应用，另有 2 个独立项目。',
+      'Vork · Server 全栈生态全景：1 个组件库、1 个统一后端，通过蓝/橙/绿三条独立通道连接 5 个业务应用，另有 2 个独立项目。',
     stylePreset: 'editorial-diagram',
     svgMarkup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
   <style>${SHARED_CSS}</style>
   ${renderCanvasBase(uid, PRIMARY)}
   ${renderChapterRail(0, PRIMARY)}
   <g class="v-up-1">
-    <text x="64" y="96" fill="${INK}" font-size="34" font-weight="800" letter-spacing="-0.5">Vork · Praxis 生态全景图</text>
-    <text x="64" y="122" fill="${MUTED}" font-size="14">9 个活跃项目 · 三色独立走线（蓝 = vork-ui 组件库 · 橙 = praxis HTTP API · 绿 = 仓内 workspace）</text>
+    <text x="64" y="96" fill="${INK}" font-size="34" font-weight="800" letter-spacing="-0.5">Vork · Server 生态全景图</text>
+    <text x="64" y="122" fill="${MUTED}" font-size="14">9 个活跃项目 · 三色独立走线（蓝 = vork-ui 组件库 · 橙 = vork-server HTTP API · 绿 = 仓内 workspace）</text>
   </g>
   <g class="v-in">
     <rect x="64" y="138" width="1152" height="36" rx="8" fill="${CARD}" stroke="${BORDER_SOFT}" />
     <line x1="88" y1="156" x2="124" y2="156" stroke="${CH_UI}" stroke-width="2.6" />
     <text x="134" y="160" fill="${CH_UI}" font-size="12" font-weight="700">vork-ui 组件库 (^1.1.1)</text>
     <line x1="360" y1="156" x2="396" y2="156" stroke="${CH_API}" stroke-width="2.4" stroke-dasharray="5 4" />
-    <text x="406" y="160" fill="${CH_API}" font-size="12" font-weight="700">HTTP 调用 praxis (api.vorkweb.cn)</text>
+    <text x="406" y="160" fill="${CH_API}" font-size="12" font-weight="700">HTTP 调用 vork-server (api.vorkweb.cn)</text>
     <line x1="704" y1="156" x2="740" y2="156" stroke="${CH_WS}" stroke-width="2.6" />
     <text x="750" y="160" fill="${CH_WS}" font-size="12" font-weight="700">仓内 workspace 依赖</text>
   </g>
@@ -431,7 +431,7 @@ function renderSummaryScene(): ISceneItem {
   const uid = 've19';
   const pillars = [
     { x: 64, color: CH_UI, bg: '#EFF6FF', tag: 'UI LIBRARY', title: 'vork-ui', metric: '4 个消费应用', desc: '零依赖 Vue 3 组件库，统一亮暗主题令牌与 AI 对话组件' },
-    { x: 456, color: CH_API, bg: '#FFF7ED', tag: 'UNIFIED API', title: 'praxis', metric: '4 个调用端', desc: 'NestJS + PostgreSQL 统一后端，已完全解耦外部业务包' },
+    { x: 456, color: CH_API, bg: '#FFF7ED', tag: 'UNIFIED API', title: 'vork-server', metric: '4 个调用端', desc: 'NestJS + PostgreSQL 统一后端，已完全解耦外部业务包' },
     { x: 848, color: '#3F3F46', bg: '#F4F4F5', tag: 'STANDALONE', title: 'wisp / agent-daily', metric: '2 个独立项目', desc: '桌面代理客户端与机器人日刊归档站，零跨仓耦合' },
   ];
 
@@ -454,7 +454,7 @@ function renderSummaryScene(): ISceneItem {
     { k: 'REPOSITORIES', v: '9 个项目' },
     { k: 'STORYBOARD', v: '20 幕连贯解说' },
     { k: 'SHARED PACKAGE', v: '仅 vork-ui' },
-    { k: 'BACKEND HUB', v: '单一 praxis API' },
+    { k: 'BACKEND HUB', v: '单一 vork-server API' },
   ]
     .map((item, i) => {
       const kx = 64 + i * 292;
@@ -472,7 +472,7 @@ function renderSummaryScene(): ISceneItem {
     durationMs: 5500,
     transition: 'zoom',
     subtitle:
-      '总结：以 vork-ui 与 praxis 为核心支撑，9 个项目职责清晰、低耦合协作，每个项目均已输出独立的动态 SVG 架构图。',
+      '总结：以 vork-ui 与 vork-server 为核心支撑，9 个项目职责清晰、低耦合协作，每个项目均已输出独立的动态 SVG 架构图。',
     stylePreset: 'editorial-diagram',
     svgMarkup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
   <style>${SHARED_CSS}</style>
@@ -485,7 +485,7 @@ function renderSummaryScene(): ISceneItem {
   </g>
   ${cards}
   <g class="v-up-4">${kpis}</g>
-  <text x="640" y="644" text-anchor="middle" fill="${SUBTLE}" font-size="12.5" class="mono">VORK · PRAXIS · MOTIONSVG STUDIO TEMPLATE</text>
+  <text x="640" y="644" text-anchor="middle" fill="${SUBTLE}" font-size="12.5" class="mono">VORK · SERVER · MOTIONSVG STUDIO TEMPLATE</text>
 </svg>`,
   };
 }
@@ -547,20 +547,20 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     ],
   },
   {
-    key: 'praxis',
-    name: 'praxis',
+    key: 'vork-server',
+    name: 'vork-server',
     category: 'BACKEND API',
     accent: CH_API,
     accentBg: '#FFF7ED',
     tagline: '统一后端 API 服务（https://api.vorkweb.cn），NestJS + PostgreSQL + 内聚业务模块',
-    deps: [{ label: 'praxis-server', color: CH_WS }],
+    deps: [{ label: 'server-core', color: CH_WS }],
     stats: [
       { k: 'ENDPOINT', v: 'api.vorkweb.cn' },
       { k: 'STACK', v: 'NestJS + PG' },
       { k: 'MODULES', v: '12 个业务模块' },
-      { k: 'WORKSPACE', v: 'praxis-server' },
+      { k: 'WORKSPACE', v: 'server-core' },
     ],
-    archTitle: 'praxis：统一后端服务模块全景',
+    archTitle: 'vork-server：统一后端服务模块全景',
     archSubtitle: 'eat-what 后端逻辑已直接内聚，并新增 files 与 miniapp 模块，提供单一清晰的 API 边界。',
     archGroups: [
       {
@@ -581,7 +581,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       {
         label: '共享层与存储',
         nodes: [
-          { tag: 'WS', title: 'praxis-server', sub: '仓内共享服务端能力包', accent: CH_WS },
+          { tag: 'WS', title: 'server-core', sub: '仓内共享服务端能力包', accent: CH_WS },
           { tag: 'DB', title: 'PostgreSQL + Deploy', sub: 'Drizzle / SQL 迁移与 systemd', accent: CH_WS },
         ],
       },
@@ -591,12 +591,12 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     flowSteps: [
       { code: 'STEP 01', title: '网关接入', detail: 'Fastify + CORS + 来源校验', accent: CH_API },
       { code: 'STEP 02', title: '鉴权与模块', detail: 'NestJS Guard / 业务 Service', accent: CH_UI },
-      { code: 'STEP 03', title: '共享能力', detail: 'praxis-server 与 PG 查询', accent: CH_WS },
+      { code: 'STEP 03', title: '共享能力', detail: 'server-core 与 PG 查询', accent: CH_WS },
       { code: 'STEP 04', title: '统一解包', detail: 'success/code/data/timestamp', accent: INK },
     ],
     highlights: [
       { title: '零外部业务包耦合', desc: '彻底移除 @vork/eat-what-core 依赖，后端源码全部就地维护。' },
-      { title: 'jev 反向依赖已清零', desc: 'jevSystemOneUrl 直接由 praxis-server 统一提供。' },
+      { title: 'jev 反向依赖已清零', desc: 'jevSystemOneUrl 直接由 server-core 统一提供。' },
       { title: '契约极简清晰', desc: '不再对外发布多余 SDK 包，前后端演进更轻快。' },
     ],
   },
@@ -609,7 +609,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     tagline: 'Vue 3 + Vite + Pinia + TanStack Table/Query 统一内容与权限管理后台',
     deps: [
       { label: 'vork-ui', color: CH_UI },
-      { label: 'praxis API', color: CH_API },
+      { label: 'vork-server API', color: CH_API },
     ],
     stats: [
       { k: 'FRAMEWORK', v: 'Vue 3 + Vite' },
@@ -640,7 +640,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: '外部依赖',
         nodes: [
           { tag: 'UI', title: 'vork-ui ^1.1.1', sub: '已升级对齐最新组件库', accent: CH_UI },
-          { tag: 'API', title: 'praxis 后端', sub: '默认代理 api.vorkweb.cn', accent: CH_API },
+          { tag: 'API', title: 'vork-server 后端', sub: '默认代理 api.vorkweb.cn', accent: CH_API },
         ],
       },
     ],
@@ -654,7 +654,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     ],
     highlights: [
       { title: 'AI 网关与分析一体化', desc: '在一个后台内完成文章发布、SVG 管理、站点访问分析与 AI 配置。' },
-      { title: '开发体验统一', desc: '通过 BLOG_API_PROXY_TARGET 灵活切换本地或线上 praxis。' },
+      { title: '开发体验统一', desc: '通过 BLOG_API_PROXY_TARGET 灵活切换本地或线上 vork-server。' },
       { title: 'vork-ui 统一版本', desc: '已从 1.0.0 升级到 ^1.1.1，与 MotionSVG 共享组件能力。' },
     ],
   },
@@ -667,7 +667,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     tagline: '个人技术博客与 Agent 工程学习站，融合静态 Markdown 内容管线与动态 API 文章',
     deps: [
       { label: 'vork-ui', color: CH_UI },
-      { label: 'praxis API', color: CH_API },
+      { label: 'vork-server API', color: CH_API },
     ],
     stats: [
       { k: 'CONTENT', v: 'MD + HTML' },
@@ -676,7 +676,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       { k: 'SITE', v: 'Blog + Learn' },
     ],
     archTitle: 'vork-blog：内容管线与阅读外壳',
-    archSubtitle: '结合本地 agent-engineering / agent-route 专题文档与 praxis 动态文章接口。',
+    archSubtitle: '结合本地 agent-engineering / agent-route 专题文档与 vork-server 动态文章接口。',
     archGroups: [
       {
         label: '内容与静态资源',
@@ -698,7 +698,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: '生态依赖',
         nodes: [
           { tag: 'UI', title: 'vork-ui ^1.1.1', sub: '亮暗主题与基础组件', accent: CH_UI },
-          { tag: 'API', title: 'praxis 后端', sub: '文章、媒体与分析接口', accent: CH_API },
+          { tag: 'API', title: 'vork-server 后端', sub: '文章、媒体与分析接口', accent: CH_API },
         ],
       },
     ],
@@ -707,7 +707,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     flowSteps: [
       { code: 'STEP 01', title: '内容准备', detail: '预处理专题 Markdown 与资源', accent: '#0F766E' },
       { code: 'STEP 02', title: '安全渲染', detail: 'marked + DOMPurify + hljs', accent: CH_UI },
-      { code: 'STEP 03', title: '动态融合', detail: '请求 praxis 获取最新博文列表', accent: CH_API },
+      { code: 'STEP 03', title: '动态融合', detail: '请求 vork-server 获取最新博文列表', accent: CH_API },
       { code: 'STEP 04', title: '统计上报', detail: '记录站点访问与页面热度', accent: CH_WS },
     ],
     highlights: [
@@ -722,19 +722,19 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     category: 'WEB TOOLBOX',
     accent: PRIMARY,
     accentBg: PRIMARY_BG,
-    tagline: 'Vue 3 在线工具站，本地纯浏览器计算 + Web Worker 沙箱 + praxis 远端代理',
+    tagline: 'Vue 3 在线工具站，本地纯浏览器计算 + Web Worker 沙箱 + vork-server 远端代理',
     deps: [
       { label: 'vork-ui', color: CH_UI },
-      { label: 'praxis API', color: CH_API },
+      { label: 'vork-server API', color: CH_API },
     ],
     stats: [
       { k: 'FRAMEWORK', v: 'Vue 3 + Vite' },
       { k: 'SANDBOX', v: 'JS + Pyodide' },
       { k: 'UI LIB', v: 'vork-ui ^1.1.1' },
-      { k: 'API', v: 'praxis /api' },
+      { k: 'API', v: 'vork-server /api' },
     ],
     archTitle: 'vork-tool：本地工具 + Worker 运行时',
-    archSubtitle: '浏览器专属工具收拢在 src/browser，代码运行隔离在 Web Worker，远端代理直连 praxis。',
+    archSubtitle: '浏览器专属工具收拢在 src/browser，代码运行隔离在 Web Worker，远端代理直连 vork-server。',
     archGroups: [
       {
         label: '目录与页面',
@@ -756,17 +756,17 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
         label: '生态依赖',
         nodes: [
           { tag: 'UI', title: 'vork-ui ^1.1.1', sub: '界面壳层与控件', accent: CH_UI },
-          { tag: 'API', title: 'praxis /api', sub: '远程代理与访问统计', accent: CH_API },
+          { tag: 'API', title: 'vork-server /api', sub: '远程代理与访问统计', accent: CH_API },
         ],
       },
     ],
     flowTitle: '本地优先计算，必要时才走远端代理',
-    flowSubtitle: '大多数格式化、加解密与代码运行完全在浏览器本地完成，只有跨域网络或 AI 能力请求 praxis。',
+    flowSubtitle: '大多数格式化、加解密与代码运行完全在浏览器本地完成，只有跨域网络或 AI 能力请求 vork-server。',
     flowSteps: [
       { code: 'STEP 01', title: '目录调度', detail: '按路由加载对应工具面板', accent: '#3730A3' },
       { code: 'STEP 02', title: '本地计算', detail: '浏览器原生 API 与纯算法', accent: CH_UI },
       { code: 'STEP 03', title: '沙箱运行', detail: 'Web Worker 隔离 JS / Python', accent: CH_WS },
-      { code: 'STEP 04', title: '远端代理', detail: '跨域 HTTP / Jev / 统计走 praxis', accent: CH_API },
+      { code: 'STEP 04', title: '远端代理', detail: '跨域 HTTP / Jev / 统计走 vork-server', accent: CH_API },
     ],
     highlights: [
       { title: '隐私友好本地计算', desc: '敏感文本、JWT、SQL 无需上传服务器，响应零网络延迟。' },
@@ -781,15 +781,15 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     accent: '#D97706',
     accentBg: '#FFFBEB',
     tagline: 'Taro 4.3 + Vue 3 微信小程序（选一个就好），Eat What / Verdict / Answers 三页协同',
-    deps: [{ label: 'praxis API', color: CH_API }],
+    deps: [{ label: 'vork-server API', color: CH_API }],
     stats: [
       { k: 'PLATFORM', v: 'WeChat Taro 4.3' },
       { k: 'SHARED', v: '内联 src/shared/' },
       { k: 'PAGES', v: 'Eat / Verdict / Answers' },
-      { k: 'BACKEND', v: '直连 praxis' },
+      { k: 'BACKEND', v: '直连 vork-server' },
     ],
     archTitle: 'pick-one：解耦后的纯前端小程序',
-    archSubtitle: '已移除 eat-what-core / eat-what-shared 多余包，通用规则直接内联在 src/shared/，干净直连 praxis。',
+    archSubtitle: '已移除 eat-what-core / eat-what-shared 多余包，通用规则直接内联在 src/shared/，干净直连 vork-server。',
     archGroups: [
       {
         label: '页面与组件',
@@ -810,22 +810,22 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
       {
         label: '端能力与后端',
         nodes: [
-          { tag: 'API', title: 'praxis /api/v1', sub: 'eat-what/* · jev/evaluate', accent: CH_API },
+          { tag: 'API', title: 'vork-server /api/v1', sub: 'eat-what/* · jev/evaluate', accent: CH_API },
           { tag: 'WEAPP', title: '微信原生能力', sub: '定位、存储与页面分享' },
         ],
       },
     ],
     flowTitle: '从位置决策到 Jev 解读的轻量链路',
-    flowSubtitle: '前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 praxis 代理完成。',
+    flowSubtitle: '前端不保存任何模型 Key，所有餐馆查询与 Jev 解读均通过 HTTPS 请求 vork-server 代理完成。',
     flowSteps: [
       { code: 'STEP 01', title: '用户发起', detail: '选位置 / 抛硬币 / 转盘抽取', accent: '#0369A1' },
       { code: 'STEP 02', title: '本地过滤', detail: 'src/shared/ 纯规则筛选与格式化', accent: CH_WS },
-      { code: 'STEP 03', title: '请求 praxis', detail: 'HTTPS 调用 eat-what 或 jev', accent: CH_API },
+      { code: 'STEP 03', title: '请求 vork-server', detail: 'HTTPS 调用 eat-what 或 jev', accent: CH_API },
       { code: 'STEP 04', title: '结果与彩蛋', detail: '展示解读文案并记录本地次数', accent: INK },
     ],
     highlights: [
       { title: '彻底告别跨仓包依赖', desc: '不再需要为了改一行类型去构建和发布 npm 包。' },
-      { title: '隐私与 Key 隔离', desc: '彩蛋统计仅存微信本地，高德/LLM 密钥全部安全留在 praxis。' },
+      { title: '隐私与 Key 隔离', desc: '彩蛋统计仅存微信本地，高德/LLM 密钥全部安全留在 vork-server。' },
       { title: '切后台状态安全', desc: '动画防重入，切后台自动取消未完成结果，避免错乱回调。' },
     ],
   },
@@ -986,7 +986,7 @@ export const VORK_PROJECT_SPECS: IVorkProjectSpec[] = [
     highlights: [
       { title: '零运维纯静态架构', desc: '无数据库与常驻服务，所有历史内容天然受 Git 版本管理。' },
       { title: '多 Bot 来源清晰聚合', desc: '早报、晚报、招聘雷达分区展示，检索效率高。' },
-      { title: '与主业务彻底解耦', desc: '独立仓库演进，不影响任何 Vork / Praxis 生产服务。' },
+      { title: '与主业务彻底解耦', desc: '独立仓库演进，不影响任何 Vork / Vork 生产服务。' },
     ],
   },
 ];
@@ -1012,9 +1012,9 @@ export const VORK_ECOSYSTEM_TEMPLATE: IShowcaseTemplate = {
   id: 'vork-ecosystem-20act-explainer',
   title: 'Vork 全栈生态架构解说（20 幕编辑纸张版）',
   description:
-    '暖纸白编辑部设计风格，不含 vorkcast 与 telosia：全景三色依赖拓扑 + 9 个核心项目（每项目 2 幕）+ 总结收尾，共 20 幕连贯动画与旁白字幕。',
+    '暖纸白编辑部设计风格，全景三色依赖拓扑 + 9 个核心项目（每项目 2 幕）+ 总结收尾，共 20 幕连贯动画与旁白字幕。',
   prompt:
-    '用 20 幕暖纸白编辑部架构图风格（深钴蓝/陶土橙/松林绿，拒绝霓虹赛博风）讲解 Vork · Praxis 生态：第 0 幕展示三色独立通道全景拓扑；第 1-18 幕以每项目 2 幕（架构全景 + 核心数据流与亮点）讲解 vork-ui、praxis、vork-admin、vork-blog、vork-tool、pick-one、motionsvg-studio、wisp、agent-daily；第 19 幕收尾总结。',
+    '用 20 幕暖纸白编辑部架构图风格（深钴蓝/陶土橙/松林绿，拒绝霓虹赛博风）讲解 Vork · Server 生态：第 0 幕展示三色独立通道全景拓扑；第 1-18 幕以每项目 2 幕（架构全景 + 核心数据流与亮点）讲解 vork-ui、vork-server、vork-admin、vork-blog、vork-tool、pick-one、motionsvg-studio、wisp、agent-daily；第 19 幕收尾总结。',
   category: 'tech',
   mode: 'video',
   aspectRatio: '16:9',

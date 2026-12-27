@@ -1,14 +1,23 @@
-import { createError, defineEventHandler, getRouterParam, readBody } from 'h3';
-import { requestPraxisStorageJson, resolveStudioOwnerKey } from '../../../utils/praxis-storage';
+import { createError, defineEventHandler, getRouterParam } from 'h3';
+import {
+  assertLlmRateLimit,
+  assertStudioOrigin,
+  readLimitedJsonBody,
+} from '../../../utils/llm-request-guard';
+import { requestVorkStorageJson, resolveStudioOwnerKey } from '../../../utils/vork-storage';
+
+const MAX_PROJECT_BODY_BYTES = 4 * 1024 * 1024;
 
 export default defineEventHandler(async (event) => {
+  assertStudioOrigin(event);
+  assertLlmRateLimit(event, 'studio-write', 60);
   const id = (getRouterParam(event, 'id') ?? '').trim();
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: '缺少项目 ID' });
   }
   const ownerKey = resolveStudioOwnerKey(event);
-  const body = (await readBody<Record<string, unknown>>(event)) ?? {};
-  return requestPraxisStorageJson(`motionsvg/projects/${encodeURIComponent(id)}`, {
+  const body = await readLimitedJsonBody(event, MAX_PROJECT_BODY_BYTES);
+  return requestVorkStorageJson(`motionsvg/projects/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: JSON.stringify({
       ...body,
