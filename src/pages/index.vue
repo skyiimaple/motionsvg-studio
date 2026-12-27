@@ -42,7 +42,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from '#imports';
 import { VAppShell } from 'vork-ui';
 import LandingComposer from '@/components/LandingComposer.vue';
 import PromptSidebar from '@/components/PromptSidebar.vue';
@@ -50,7 +51,8 @@ import SceneTimeline from '@/components/SceneTimeline.vue';
 import StageCanvas from '@/components/StageCanvas.vue';
 import StageToolbar from '@/components/StageToolbar.vue';
 import { usePlayback } from '@/composables/use-playback';
-import { useProjectStore } from '@/store/project-store';
+import { useProjectStore, type TemplateSourceType } from '@/store/project-store';
+import { useTemplateFavoritesStore } from '@/store/template-favorites-store';
 
 defineOptions({
   name: 'StudioPage',
@@ -74,8 +76,46 @@ const loadInitialSidebarWidth = (): number => {
   return Number.isFinite(parsed) ? clampSidebarWidth(parsed) : DEFAULT_SIDEBAR_WIDTH;
 };
 
+const route = useRoute();
 const projectStore = useProjectStore();
+const favoritesStore = useTemplateFavoritesStore();
 const playback = usePlayback();
+
+const syncTemplateFromRoute = (rawTemplate: unknown, rawFrom: unknown): void => {
+  const templateId = typeof rawTemplate === 'string' ? rawTemplate.trim() : '';
+  const source: TemplateSourceType = rawFrom === 'favorites' ? 'favorites' : 'all';
+  if (!templateId) {
+    return;
+  }
+  if (projectStore.activeTemplateId !== templateId || projectStore.workspaceView !== 'workspace') {
+    const loaded = projectStore.loadTemplate(templateId, { source });
+    if (loaded) {
+      playback.seekTo(0);
+    }
+    return;
+  }
+  if (projectStore.templateSource !== source) {
+    projectStore.setTemplateSource(source);
+  }
+};
+
+watch(
+  () => [route.query.template, route.query.from] as const,
+  ([nextTemplate, nextFrom], prev) => {
+    const prevTemplate = typeof prev?.[0] === 'string' ? prev[0].trim() : '';
+    const currTemplate = typeof nextTemplate === 'string' ? nextTemplate.trim() : '';
+    if (currTemplate) {
+      syncTemplateFromRoute(currTemplate, nextFrom);
+    } else if (prevTemplate && projectStore.activeTemplateId === prevTemplate) {
+      projectStore.enterLanding();
+    }
+  },
+  { immediate: true },
+);
+
+onMounted(() => {
+  favoritesStore.hydrate();
+});
 
 const mobileSidebarOpen = ref<boolean>(false);
 const isSubtitlesVisible = ref<boolean>(true);

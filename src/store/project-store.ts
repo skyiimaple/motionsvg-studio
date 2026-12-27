@@ -159,9 +159,13 @@ export interface IGeneratePromptOptions {
   startFreshProject?: boolean;
 }
 
+export type TemplateSourceType = 'all' | 'favorites';
+
 export const useProjectStore = defineStore('project', () => {
   const project = ref<IAnimationProject>(loadInitialProject());
   const workspaceView = ref<'landing' | 'workspace'>('landing');
+  const activeTemplateId = ref<string | null>(null);
+  const templateSource = ref<TemplateSourceType>('all');
   const activeSceneIndex = ref<number>(0);
   const isGenerating = ref<boolean>(false);
   const uploadedSvg = ref<string | null>(null);
@@ -333,6 +337,8 @@ export const useProjectStore = defineStore('project', () => {
     const detail = await fetchCloudProjectDetail(projectId);
     project.value = detail;
     syncedCloudProjectIds.add(detail.id);
+    activeTemplateId.value = null;
+    templateSource.value = 'all';
     activeSceneIndex.value = 0;
     uploadedSvg.value = null;
     workspaceView.value = 'workspace';
@@ -397,13 +403,31 @@ export const useProjectStore = defineStore('project', () => {
     workspaceView.value = 'landing';
   };
 
-  const loadTemplate = (templateId: string): void => {
-    const found = SHOWCASE_TEMPLATES.find((tpl) => tpl.id === templateId) ?? SHOWCASE_TEMPLATES[0];
+  const setTemplateSource = (source: TemplateSourceType): void => {
+    templateSource.value = source;
+  };
+
+  const clearActiveTemplate = (): void => {
+    activeTemplateId.value = null;
+    templateSource.value = 'all';
+  };
+
+  const loadTemplate = (
+    templateId: string,
+    options?: { source?: TemplateSourceType },
+  ): IShowcaseTemplate | null => {
+    const found = SHOWCASE_TEMPLATES.find((tpl) => tpl.id === templateId);
+    if (!found) {
+      return null;
+    }
     project.value = createProjectFromTemplate(found);
+    activeTemplateId.value = found.id;
+    templateSource.value = options?.source ?? 'all';
     activeSceneIndex.value = 0;
     uploadedSvg.value = null;
     workspaceView.value = 'workspace';
     persistProject({ skipCloudSync: true });
+    return found;
   };
 
   const setProjectTitle = (title: string): void => {
@@ -569,6 +593,8 @@ export const useProjectStore = defineStore('project', () => {
         project.value.background,
         project.value.stylePreset,
       );
+      activeTemplateId.value = null;
+      templateSource.value = 'all';
       activeSceneIndex.value = 0;
     }
 
@@ -818,6 +844,8 @@ export const useProjectStore = defineStore('project', () => {
   return {
     project,
     workspaceView,
+    activeTemplateId,
+    templateSource,
     activeSceneIndex,
     visibleScenes,
     activeScene,
@@ -835,6 +863,8 @@ export const useProjectStore = defineStore('project', () => {
     saveArtifactToCloud,
     enterWorkspace,
     enterLanding,
+    setTemplateSource,
+    clearActiveTemplate,
     loadTemplate,
     setProjectTitle,
     switchMode,

@@ -30,7 +30,7 @@
               <span class="hero-pill__dot"></span>
               <span>{{ activeTool.badge }}</span>
             </span>
-            <button type="button" class="resume-pill" @click="projectStore.enterWorkspace()">
+            <button type="button" class="resume-pill" @click="handleResumeWorkspace">
               <span>继续当前作品：{{ projectStore.project.title }}</span>
               <VIcon name="arrow-right" :size="14" />
             </button>
@@ -263,6 +263,16 @@
                   loading="lazy"
                   class="demo-card__img"
                 />
+                <button
+                  type="button"
+                  class="demo-card__favorite-btn"
+                  :class="{ 'demo-card__favorite-btn--active': favoritesStore.isFavorite(tpl.id) }"
+                  :title="favoritesStore.isFavorite(tpl.id) ? '取消收藏' : '收藏模板'"
+                  :aria-label="favoritesStore.isFavorite(tpl.id) ? '取消收藏' : '收藏模板'"
+                  @click.stop="handleToggleFavorite(tpl)"
+                >
+                  <VIcon name="star" :size="13" />
+                </button>
                 <span class="demo-card__mode">
                   {{ tpl.mode === 'video' ? `${tpl.scenes.length} 幕解说` : '单 SVG' }}
                 </span>
@@ -314,7 +324,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { navigateTo } from '#imports';
 import { NuxtLink } from '#components';
 import {
   VAiComposer,
@@ -343,6 +354,7 @@ import { SHOWCASE_TEMPLATES, TEMPLATE_CATEGORIES } from '@/constants/templates';
 import { useToast } from '@/composables/use-toast';
 import { useLlmStore } from '@/store/llm-store';
 import { useProjectStore } from '@/store/project-store';
+import { useTemplateFavoritesStore } from '@/store/template-favorites-store';
 import { toSvgDataUrl, validateUploadedSvgFile } from '@/utils/svg-sanitizer';
 
 defineOptions({
@@ -502,7 +514,12 @@ const CREATION_TOOLS: ICreationTool[] = [
 
 const projectStore = useProjectStore();
 const llmStore = useLlmStore();
+const favoritesStore = useTemplateFavoritesStore();
 const { pushToast } = useToast();
+
+onMounted(() => {
+  favoritesStore.hydrate();
+});
 
 const activeToolId = ref<string>('hub');
 const activeCategory = ref<'all' | TemplateCategoryType>('all');
@@ -625,9 +642,26 @@ const handleQuickPromptSelect = (item: VAiPromptItem): void => {
   promptText.value = item.prompt ?? item.label;
 };
 
+const handleResumeWorkspace = (): void => {
+  projectStore.enterWorkspace();
+  if (projectStore.activeTemplateId) {
+    const query: Record<string, string> = { template: projectStore.activeTemplateId };
+    if (projectStore.templateSource === 'favorites') {
+      query.from = 'favorites';
+    }
+    void navigateTo({ path: '/', query });
+  }
+};
+
+const handleToggleFavorite = (tpl: IShowcaseTemplate): void => {
+  const added = favoritesStore.toggleFavorite(tpl.id);
+  pushToast(added ? `已收藏「${tpl.title}」` : `已取消收藏「${tpl.title}」`, 'info');
+};
+
 const handleOpenTemplate = (templateId: string): void => {
-  projectStore.loadTemplate(templateId);
+  projectStore.loadTemplate(templateId, { source: 'all' });
   pushToast('已载入模板到工作台', 'success');
+  void navigateTo({ path: '/', query: { template: templateId } });
 };
 
 const formatCloudUpdatedAt = (iso: string): string => {
@@ -1287,6 +1321,41 @@ const handleSubmitPrompt = async (submittedText?: string): Promise<void> => {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.demo-card__favorite-btn {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  z-index: 4;
+  width: 26px;
+  height: 26px;
+  border-radius: $radius-full;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 11, 16, 0.78);
+  color: rgba(248, 250, 252, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+  transition: all $transition-fast;
+
+  &:hover {
+    border-color: rgba(249, 115, 22, 0.75);
+    color: #fb923c;
+    transform: scale(1.06);
+  }
+
+  &--active {
+    border-color: rgba(249, 115, 22, 0.85);
+    background: rgba(249, 115, 22, 0.92);
+    color: #ffffff;
+
+    &:hover {
+      background: $color-accent-primary-hover;
+      color: #ffffff;
+    }
+  }
 }
 
 .demo-card__mode {

@@ -60,6 +60,16 @@
               loading="lazy"
               class="template-preview-img"
             />
+            <button
+              type="button"
+              class="favorite-star-btn"
+              :class="{ 'favorite-star-btn--active': favoritesStore.isFavorite(tpl.id) }"
+              :title="favoritesStore.isFavorite(tpl.id) ? '取消收藏' : '收藏模板'"
+              :aria-label="favoritesStore.isFavorite(tpl.id) ? '取消收藏' : '收藏模板'"
+              @click.stop="handleToggleFavorite(tpl)"
+            >
+              <VIcon name="star" :size="14" />
+            </button>
             <span class="mode-badge">
               {{ tpl.mode === 'video' ? `${tpl.scenes.length} 幕解说` : '单 SVG' }}
             </span>
@@ -93,16 +103,22 @@
       </div>
 
       <div v-else class="gallery-empty">
-        <span>没有找到符合条件的模板。</span>
-        <VButton size="sm" variant="outline" @click="resetFilters">重置筛选条件</VButton>
+        <span>{{
+          activeMode === 'favorites' && favoritesStore.favoriteCount === 0
+            ? '还没有收藏任何模板，点击模板卡片左上角星标即可收藏。'
+            : '没有找到符合条件的模板。'
+        }}</span>
+        <VButton size="sm" variant="outline" @click="resetFilters">
+          {{ activeMode === 'favorites' ? '浏览全部模板' : '重置筛选条件' }}
+        </VButton>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { navigateTo, useSeoMeta } from '#imports';
+import { computed, onMounted, ref, watch } from 'vue';
+import { navigateTo, useRoute, useSeoMeta } from '#imports';
 import {
   VButton,
   VIcon,
@@ -122,6 +138,7 @@ import { getStylePresetById, STYLE_PRESETS } from '@/constants/style-presets';
 import { SHOWCASE_TEMPLATES, TEMPLATE_CATEGORIES } from '@/constants/templates';
 import { useToast } from '@/composables/use-toast';
 import { useProjectStore } from '@/store/project-store';
+import { useTemplateFavoritesStore } from '@/store/template-favorites-store';
 import { toSvgDataUrl } from '@/utils/svg-sanitizer';
 
 defineOptions({
@@ -133,16 +150,35 @@ useSeoMeta({
   description: '浏览并一键二创 AI SVG 矢量动画与多场景解说视频模板。',
 });
 
+type GalleryModeType = 'all' | ProjectModeType | 'favorites';
+
+const route = useRoute();
 const projectStore = useProjectStore();
+const favoritesStore = useTemplateFavoritesStore();
 const { pushToast } = useToast();
 
 const gallerySummaryBadge = `${SHOWCASE_TEMPLATES.length} 套精选 Demo · ${STYLE_PRESETS.length} 种视觉风格`;
 
-const activeMode = ref<'all' | ProjectModeType>('all');
+const activeMode = ref<GalleryModeType>(route.query.tab === 'favorites' ? 'favorites' : 'all');
 const activeCategory = ref<'all' | TemplateCategoryType>('all');
 const searchQuery = ref<string>('');
 
-const modeOptions: VSegmentedOption[] = [
+onMounted(() => {
+  favoritesStore.hydrate();
+});
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (tab === 'favorites') {
+      activeMode.value = 'favorites';
+    } else if (activeMode.value === 'favorites') {
+      activeMode.value = 'all';
+    }
+  },
+);
+
+const modeOptions = computed<VSegmentedOption[]>(() => [
   { label: `全部 (${SHOWCASE_TEMPLATES.length})`, value: 'all' },
   {
     label: `多场景解说 (${SHOWCASE_TEMPLATES.filter((t) => t.mode === 'video').length})`,
@@ -152,12 +188,22 @@ const modeOptions: VSegmentedOption[] = [
     label: `单 SVG (${SHOWCASE_TEMPLATES.filter((t) => t.mode === 'svg').length})`,
     value: 'svg',
   },
-];
+  {
+    label: `我的收藏 (${favoritesStore.favoriteCount})`,
+    value: 'favorites',
+    icon: 'star',
+  },
+]);
 
 const filteredTemplates = computed(() => {
   const keyword = searchQuery.value.trim().toLowerCase();
-  return SHOWCASE_TEMPLATES.filter((tpl) => {
-    const matchMode = activeMode.value === 'all' || tpl.mode === activeMode.value;
+  const baseList =
+    activeMode.value === 'favorites' ? favoritesStore.favoriteTemplates : SHOWCASE_TEMPLATES;
+  return baseList.filter((tpl) => {
+    const matchMode =
+      activeMode.value === 'all' ||
+      activeMode.value === 'favorites' ||
+      tpl.mode === activeMode.value;
     const matchCategory = activeCategory.value === 'all' || tpl.category === activeCategory.value;
     if (!matchMode || !matchCategory) return false;
     if (!keyword) return true;
@@ -176,8 +222,10 @@ const getStyleLabel = (presetId: StylePresetIdType): string => {
 };
 
 const handleModeChange = (val: SegmentedValue): void => {
-  if (val === 'svg' || val === 'video' || val === 'all') {
+  if (val === 'svg' || val === 'video' || val === 'all' || val === 'favorites') {
     activeMode.value = val;
+    const nextQuery = val === 'favorites' ? { tab: 'favorites' } : {};
+    void navigateTo({ path: '/gallery', query: nextQuery }, { replace: true });
   }
 };
 
@@ -185,12 +233,24 @@ const resetFilters = (): void => {
   activeMode.value = 'all';
   activeCategory.value = 'all';
   searchQuery.value = '';
+  if (route.query.tab) {
+    void navigateTo({ path: '/gallery', query: {} }, { replace: true });
+  }
+};
+
+const handleToggleFavorite = (tpl: IShowcaseTemplate): void => {
+  const added = favoritesStore.toggleFavorite(tpl.id);
+  pushToast(added ? `已收藏「${tpl.title}」` : `已取消收藏「${tpl.title}」`, 'info');
 };
 
 const handleOpenTemplate = (templateId: string): void => {
-  projectStore.loadTemplate(templateId);
+  const fromFavorites = activeMode.value === 'favorites';
+  projectStore.loadTemplate(templateId, { source: fromFavorites ? 'favorites' : 'all' });
   pushToast('已载入模板到工作台', 'success');
-  void navigateTo('/');
+  void navigateTo({
+    path: '/',
+    query: fromFavorites ? { template: templateId, from: 'favorites' } : { template: templateId },
+  });
 };
 
 const handleCopyPrompt = async (tpl: IShowcaseTemplate): Promise<void> => {
@@ -391,6 +451,41 @@ const handleCopyPrompt = async (tpl: IShowcaseTemplate): Promise<void> => {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.favorite-star-btn {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 11, 16, 0.78);
+  color: rgba(248, 250, 252, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+  transition: all $transition-fast;
+
+  &:hover {
+    border-color: rgba(249, 115, 22, 0.75);
+    color: #fb923c;
+    transform: scale(1.06);
+  }
+
+  &--active {
+    border-color: rgba(249, 115, 22, 0.85);
+    background: rgba(249, 115, 22, 0.92);
+    color: #ffffff;
+
+    &:hover {
+      background: $color-accent-primary-hover;
+      color: #ffffff;
+    }
+  }
 }
 
 .mode-badge {

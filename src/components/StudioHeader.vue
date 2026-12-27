@@ -1,7 +1,7 @@
 <template>
   <VTopbar>
     <template #left>
-      <NuxtLink to="/" class="brand-link" @click="projectStore.enterLanding()">
+      <NuxtLink to="/" class="brand-link" @click.prevent="handleOpenLanding">
         <BrandLogoMark />
         <span class="brand-name">MotionSVG</span>
         <VBadge tone="accent">Studio</VBadge>
@@ -143,15 +143,28 @@ const handleModeChange = (value: SegmentedValue): void => {
 
 const handleOpenLanding = (): void => {
   projectStore.enterLanding();
-  if (route.path !== '/') {
-    void navigateTo('/');
+  if (route.path !== '/' || route.query.template || route.query.from) {
+    void navigateTo({ path: '/', query: {} });
   }
 };
 
 const handleOpenWorkspace = (): void => {
   projectStore.enterWorkspace();
-  if (route.path !== '/') {
-    void navigateTo('/');
+  const query: Record<string, string> = {};
+  if (projectStore.activeTemplateId) {
+    query.template = projectStore.activeTemplateId;
+    if (projectStore.templateSource === 'favorites') {
+      query.from = 'favorites';
+    }
+  }
+  const currentTemplate = typeof route.query.template === 'string' ? route.query.template : '';
+  const currentFrom = typeof route.query.from === 'string' ? route.query.from : '';
+  if (
+    route.path !== '/' ||
+    currentTemplate !== (query.template ?? '') ||
+    currentFrom !== (query.from ?? '')
+  ) {
+    void navigateTo({ path: '/', query });
   }
 };
 </script>
