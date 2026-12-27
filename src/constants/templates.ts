@@ -12,11 +12,13 @@ import { VIDEO_BATCH_D_TEMPLATES } from '@/constants/templates-video-d';
 import { VIDEO_4ACT_TEMPLATES } from '@/constants/templates-video-4act';
 import { VIDEO_5ACT_TEMPLATES } from '@/constants/templates-video-5act';
 import { VORK_ECOSYSTEM_TEMPLATE } from '@/constants/templates-video-vork';
+import { VORK_SPACE_BACKDROP_TEMPLATE } from '@/constants/templates-vork-space';
 
 export { TEMPLATE_CATEGORIES };
 
 export const SHOWCASE_TEMPLATES: IShowcaseTemplate[] = [
   VORK_ECOSYSTEM_TEMPLATE,
+  VORK_SPACE_BACKDROP_TEMPLATE,
   {
     id: 'llm-transformer-explainer',
     title: 'LLM Transformer 工作原理解说',
