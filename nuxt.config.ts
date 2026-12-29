@@ -26,6 +26,8 @@ export default defineNuxtConfig({
     vorkServerApiBase: process.env.VORK_SERVER_API_BASE ?? 'https://api.vorkweb.cn/api/v1',
     vorkServerAiToken: process.env.VORK_SERVER_AI_TOKEN ?? '',
     vorkServerFileToken: process.env.VORK_SERVER_FILE_TOKEN ?? '',
+    vorkAssetsBaseUrl: process.env.VORK_ASSETS_BASE_URL ?? 'https://image.vorkweb.cn',
+    vorkAssetsToken: process.env.VORK_ASSETS_TOKEN ?? '',
     studioSessionSecret: process.env.STUDIO_SESSION_SECRET ?? '',
     vorkServerFreePlatform: process.env.VORK_SERVER_FREE_PLATFORM ?? '',
     vorkServerFreeModel: process.env.VORK_SERVER_FREE_MODEL ?? '',
@@ -44,6 +46,9 @@ export default defineNuxtConfig({
     deepseekBaseUrl: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1',
     qwenApiKey: process.env.QWEN_API_KEY ?? '',
     qwenBaseUrl: process.env.QWEN_BASE_URL ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    public: {
+      vorkAssetsBaseUrl: process.env.VORK_ASSETS_BASE_URL ?? 'https://image.vorkweb.cn',
+    },
   },
   vite: {
     css: {

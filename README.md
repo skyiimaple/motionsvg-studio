@@ -65,6 +65,8 @@ motionsvg-studio/
 | `VORK_SERVER_API_BASE`   | Vork 统一 AI 网关与文件库基础地址              | 否   | `https://api.vorkweb.cn/api/v1` |
 | `VORK_SERVER_AI_TOKEN`   | Vork 统一 AI 网关受限令牌（`vk_...`）          | 否   | 空                              |
 | `VORK_SERVER_FILE_TOKEN` | Vork 文件库与云端项目发布令牌（`vp_live_...`） | 否   | 空                              |
+| `VORK_ASSETS_BASE_URL`   | Vork 独立图床与产物直传服务地址                | 否   | `https://image.vorkweb.cn`      |
+| `VORK_ASSETS_TOKEN`      | `vork-assets` 写入令牌（`svg/img/library`）    | 否   | 空（配置后导出产物优先直传）    |
 | `OPENAI_API_KEY`         | OpenAI 官方或兼容接口密钥                      | 否   | 空                              |
 | `ANTHROPIC_API_KEY`      | Claude (Anthropic) 密钥                        | 否   | 空                              |
 | `GEMINI_API_KEY`         | Gemini (Google) 密钥                           | 否   | 空                              |
@@ -84,7 +86,7 @@ motionsvg-studio/
 
 ## 关联项目
 
-- `vork-ui` · `vork-server`
+- `vork-ui` · `vork-server` · `vork-assets`
 
 ## License
 

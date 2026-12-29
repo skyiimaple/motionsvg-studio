@@ -26,7 +26,7 @@
               下载 .svg
             </VButton>
             <VButton
-              v-if="projectStore.cloudStorageEnabled"
+              v-if="projectStore.artifactUploadEnabled"
               size="sm"
               variant="outline"
               icon="link"
@@ -48,7 +48,7 @@
               下载 .html
             </VButton>
             <VButton
-              v-if="projectStore.cloudStorageEnabled"
+              v-if="projectStore.artifactUploadEnabled"
               size="sm"
               variant="outline"
               icon="link"
@@ -73,7 +73,7 @@
               下载 .vue
             </VButton>
             <VButton
-              v-if="projectStore.cloudStorageEnabled"
+              v-if="projectStore.artifactUploadEnabled"
               size="sm"
               variant="outline"
               icon="link"
@@ -127,7 +127,7 @@
             取消渲染
           </VButton>
           <VButton
-            v-if="projectStore.cloudStorageEnabled"
+            v-if="projectStore.artifactUploadEnabled"
             variant="outline"
             icon="link"
             :loading="isExporting && uploadAfterMediaExport"
@@ -148,7 +148,7 @@
         </div>
       </div>
 
-      <div v-if="projectStore.cloudStorageEnabled" class="cloud-visibility-toggle">
+      <div v-if="projectStore.artifactUploadEnabled" class="cloud-visibility-toggle">
         <VCheckbox v-model="publicShareEnabled" label="公开分享链接（关闭则仅私密归档到文件库）" />
       </div>
 

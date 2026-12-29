@@ -171,6 +171,7 @@ export const useProjectStore = defineStore('project', () => {
   const uploadedSvg = ref<string | null>(null);
   const isExportModalOpen = ref<boolean>(false);
   const cloudStorageEnabled = ref<boolean>(false);
+  const artifactUploadEnabled = ref<boolean>(false);
   const cloudProjects = ref<ICloudProjectSummary[]>([]);
   const isSyncingCloud = ref<boolean>(false);
   let activeAbortController: AbortController | null = null;
@@ -325,11 +326,13 @@ export const useProjectStore = defineStore('project', () => {
     try {
       const status = await fetchCloudStorageStatus();
       cloudStorageEnabled.value = Boolean(status.configured);
+      artifactUploadEnabled.value = Boolean(status.artifactsConfigured ?? status.configured);
       if (cloudStorageEnabled.value) {
         await refreshCloudProjects();
       }
     } catch {
       cloudStorageEnabled.value = false;
+      artifactUploadEnabled.value = false;
     }
   };
 
@@ -357,8 +360,8 @@ export const useProjectStore = defineStore('project', () => {
     format: string;
     visibility?: 'HIDDEN' | 'PUBLIC';
   }): Promise<IProjectArtifactRef & { shareUrl: string }> => {
-    if (!cloudStorageEnabled.value) {
-      throw new Error('服务端尚未配置云端存储（VORK_SERVER_FILE_TOKEN）。');
+    if (!artifactUploadEnabled.value) {
+      throw new Error('服务端尚未配置云端存储（VORK_ASSETS_TOKEN 或 VORK_SERVER_FILE_TOKEN）。');
     }
     const uploaded = await uploadCloudArtifact({
       projectId: project.value.id,
@@ -373,8 +376,10 @@ export const useProjectStore = defineStore('project', () => {
       ...existing.filter((a) => a.fileId !== uploaded.fileId),
     ].slice(0, 30);
     persistProject({ skipCloudSync: true });
-    await syncProjectToCloudNow(false);
-    void refreshCloudProjects();
+    if (cloudStorageEnabled.value) {
+      await syncProjectToCloudNow(false);
+      void refreshCloudProjects();
+    }
     return uploaded;
   };
 
@@ -854,6 +859,7 @@ export const useProjectStore = defineStore('project', () => {
     uploadedSvg,
     isExportModalOpen,
     cloudStorageEnabled,
+    artifactUploadEnabled,
     cloudProjects,
     isSyncingCloud,
     initCloudStorage,

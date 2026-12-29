@@ -18,12 +18,18 @@ const parseError = async (response: Response): Promise<string> => {
   }
 };
 
-export const fetchCloudStorageStatus = async (): Promise<{ configured: boolean }> => {
+export interface ICloudStorageStatus {
+  configured: boolean;
+  artifactsConfigured?: boolean;
+  artifactsProvider?: 'vork-assets' | 'vork-server' | null;
+}
+
+export const fetchCloudStorageStatus = async (): Promise<ICloudStorageStatus> => {
   const res = await fetch('/api/studio/status');
   if (!res.ok) {
-    return { configured: false };
+    return { configured: false, artifactsConfigured: false, artifactsProvider: null };
   }
-  return (await res.json()) as { configured: boolean };
+  return (await res.json()) as ICloudStorageStatus;
 };
 
 export const listCloudProjects = async (
