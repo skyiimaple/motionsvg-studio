@@ -35,7 +35,7 @@ import {
   parseSingleSceneJsonResponse,
   parseSingleSvgResponse,
 } from '@/utils/llm-prompts';
-import { sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
+import { assertSvgWithinLimit, sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
 
 const PROJECT_STORAGE_KEY = 'motionsvg_project_v1';
 
@@ -168,6 +168,7 @@ export const useProjectStore = defineStore('project', () => {
   const templateSource = ref<TemplateSourceType>('all');
   const activeSceneIndex = ref<number>(0);
   const isGenerating = ref<boolean>(false);
+  const generatingChars = ref<number>(0);
   const uploadedSvg = ref<string | null>(null);
   const isExportModalOpen = ref<boolean>(false);
   const cloudStorageEnabled = ref<boolean>(false);
@@ -536,9 +537,11 @@ export const useProjectStore = defineStore('project', () => {
   const updateSceneMarkup = (index: number, rawSvg: string): void => {
     const target = project.value.scenes[index];
     if (!target) return;
+    const sanitized = sanitizeSvgMarkup(rawSvg);
+    assertSvgWithinLimit(sanitized, `第 ${index + 1} 幕 SVG`);
     project.value.scenes[index] = {
       ...target,
-      svgMarkup: sanitizeSvgMarkup(rawSvg),
+      svgMarkup: sanitized,
     };
     persistProject();
   };
@@ -605,6 +608,7 @@ export const useProjectStore = defineStore('project', () => {
 
     workspaceView.value = 'workspace';
     const pendingUserMsgId = appendChatMessage({ role: 'user', content: trimmedPrompt });
+    generatingChars.value = 0;
     isGenerating.value = true;
 
     try {
@@ -637,6 +641,9 @@ export const useProjectStore = defineStore('project', () => {
               temperature: 0.45,
             },
             controller.signal,
+            (chars) => {
+              generatingChars.value = chars;
+            },
           );
           nextSvg = parseSingleSvgResponse(response.content);
           summaryText = `已通过 ${llmStore.settings.model} 生成矢量 SVG 动效。`;
@@ -705,6 +712,9 @@ export const useProjectStore = defineStore('project', () => {
               temperature: 0.4,
             },
             controller.signal,
+            (chars) => {
+              generatingChars.value = chars;
+            },
           );
           updatedScene = parseSingleSceneJsonResponse(
             response.content,
@@ -775,6 +785,9 @@ export const useProjectStore = defineStore('project', () => {
             temperature: 0.5,
           },
           controller.signal,
+          (chars) => {
+            generatingChars.value = chars;
+          },
         );
         const parsed = parseMultiSceneResponse(
           response.content,
@@ -834,6 +847,7 @@ export const useProjectStore = defineStore('project', () => {
       if (activeAbortController === controller) {
         activeAbortController = null;
       }
+      generatingChars.value = 0;
       isGenerating.value = false;
     }
   };
@@ -856,6 +870,7 @@ export const useProjectStore = defineStore('project', () => {
     activeScene,
     totalDurationMs,
     isGenerating,
+    generatingChars,
     uploadedSvg,
     isExportModalOpen,
     cloudStorageEnabled,

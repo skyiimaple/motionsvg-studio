@@ -8,7 +8,7 @@ import type {
 import type { ILlmMessage } from '@/types/llm';
 import { DEFAULT_SCENE_DURATION_MS, getAspectRatioSpec } from '@/constants/stage-config';
 import { getStylePresetById } from '@/constants/style-presets';
-import { sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
+import { assertSvgWithinLimit, sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
 
 export interface IParsedVideoResponse {
   title: string;
@@ -198,7 +198,9 @@ const normalizeTransition = (value: unknown): SceneTransitionType => {
 
 export const parseSingleSvgResponse = (raw: string): string => {
   const cleaned = stripCodeFences(raw);
-  return sanitizeSvgMarkup(cleaned);
+  const svg = sanitizeSvgMarkup(cleaned);
+  assertSvgWithinLimit(svg, '单个 SVG');
+  return svg;
 };
 
 export const parseSingleSceneJsonResponse = (
@@ -214,6 +216,8 @@ export const parseSingleSceneJsonResponse = (
     try {
       const parsed = JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
       const svgRaw = typeof parsed.svgMarkup === 'string' ? parsed.svgMarkup : cleaned;
+      const svgMarkup = sanitizeSvgMarkup(svgRaw);
+      assertSvgWithinLimit(svgMarkup, '当前幕 SVG');
       return {
         id: `scene-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title:
@@ -226,21 +230,26 @@ export const parseSingleSceneJsonResponse = (
             : DEFAULT_SCENE_DURATION_MS,
         transition: normalizeTransition(parsed.transition),
         subtitle: typeof parsed.subtitle === 'string' ? parsed.subtitle.trim() : '',
-        svgMarkup: sanitizeSvgMarkup(svgRaw),
+        svgMarkup,
         stylePreset,
       };
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('1 MB')) {
+        throw err;
+      }
       // Fall through to SVG extraction
     }
   }
 
+  const svgMarkup = sanitizeSvgMarkup(cleaned);
+  assertSvgWithinLimit(svgMarkup, '当前幕 SVG');
   return {
     id: `scene-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: fallbackTitle,
     durationMs: DEFAULT_SCENE_DURATION_MS,
     transition: 'fade',
     subtitle: '',
-    svgMarkup: sanitizeSvgMarkup(cleaned),
+    svgMarkup,
     stylePreset,
   };
 };
@@ -278,6 +287,8 @@ export const parseMultiSceneResponse = (
         ? record.title.trim()
         : `0${idx + 1} · 分镜场景`;
     const rawSvg = typeof record.svgMarkup === 'string' ? record.svgMarkup : '';
+    const svgMarkup = sanitizeSvgMarkup(rawSvg);
+    assertSvgWithinLimit(svgMarkup, `第 ${idx + 1} 幕 SVG`);
     return {
       id: `scene-${Date.now()}-${idx + 1}`,
       title: rawTitle,
@@ -287,7 +298,7 @@ export const parseMultiSceneResponse = (
           : DEFAULT_SCENE_DURATION_MS,
       transition: normalizeTransition(record.transition),
       subtitle: typeof record.subtitle === 'string' ? record.subtitle.trim() : '',
-      svgMarkup: sanitizeSvgMarkup(rawSvg),
+      svgMarkup,
       stylePreset,
     };
   });

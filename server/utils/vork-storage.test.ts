@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   buildMotionsvgAssetKey,
+  findOversizedSceneSvgError,
   mapAssetsUploadResponse,
   normalizeAssetsBaseUrl,
   safeArtifactFilename,
@@ -141,5 +142,32 @@ describe('vork-storage-helpers', () => {
       priv.shareUrl,
       'https://image.vorkweb.cn/api/private/library/motionsvg/g/p/3-c.html',
     );
+  });
+
+  it('enforces 1 MB UTF-8 limit per individual scene and snapshot scene', () => {
+    const okSceneSvg = `<svg>${'a'.repeat(700_000)}</svg>`;
+    assert.equal(
+      findOversizedSceneSvgError({
+        scenes: [{ svgMarkup: okSceneSvg }, { svgMarkup: okSceneSvg }],
+      }),
+      null,
+    );
+
+    // 400,000 Chinese chars < 1M chars, but ~1.2 MB UTF-8
+    const bigChineseSvg = `<svg>${'中'.repeat(400_000)}</svg>`;
+    const sceneErr = findOversizedSceneSvgError({
+      scenes: [{ svgMarkup: okSceneSvg }, { svgMarkup: bigChineseSvg }],
+    });
+    assert.match(sceneErr ?? '', /第 2 幕 SVG 超过 1 MB/);
+
+    const snapErr = findOversizedSceneSvgError({
+      messages: [
+        {
+          id: 'm1',
+          snapshotScenes: [{ svgMarkup: bigChineseSvg }],
+        },
+      ],
+    });
+    assert.match(snapErr ?? '', /历史快照.*第 1 幕 SVG 超过 1 MB/);
   });
 });

@@ -25,11 +25,7 @@
           </template>
         </VAiBubble>
 
-        <VAiThinking
-          v-if="projectStore.isGenerating"
-          status="thinking"
-          title="AI 正在构思并生成矢量动画..."
-        />
+        <VAiThinking v-if="projectStore.isGenerating" status="thinking" :title="thinkingTitle" />
       </section>
     </div>
 
@@ -266,6 +262,13 @@ const svgLayers = computed<ISvgLayerInfo[]>(() => {
   return extractSvgLayers(projectStore.activeScene.svgMarkup);
 });
 
+const thinkingTitle = computed<string>(() => {
+  if (projectStore.generatingChars > 0) {
+    return `AI 正在流式生成矢量动画（已接收 ${projectStore.generatingChars} 字符）...`;
+  }
+  return 'AI 正在构思并生成矢量动画...';
+});
+
 watch(
   () => projectStore.activeScene.svgMarkup,
   (nextSvg) => {
@@ -349,8 +352,12 @@ const handleRollback = (scenes: ISceneItem[]): void => {
 };
 
 const applyCodeChanges = (): void => {
-  projectStore.updateSceneMarkup(projectStore.activeSceneIndex, codeDraft.value);
-  pushToast('SVG 代码已应用到当前幕', 'success');
+  try {
+    projectStore.updateSceneMarkup(projectStore.activeSceneIndex, codeDraft.value);
+    pushToast('SVG 代码已应用到当前幕', 'success');
+  } catch (err) {
+    pushToast(err instanceof Error ? err.message : 'SVG 应用失败', 'error');
+  }
 };
 
 const scheduleDebouncedApply = (): void => {
@@ -360,7 +367,12 @@ const scheduleDebouncedApply = (): void => {
       return;
     }
     skipNextCodeSync = true;
-    projectStore.updateSceneMarkup(projectStore.activeSceneIndex, codeDraft.value);
+    try {
+      projectStore.updateSceneMarkup(projectStore.activeSceneIndex, codeDraft.value);
+    } catch (err) {
+      skipNextCodeSync = false;
+      pushToast(err instanceof Error ? err.message : 'SVG 应用失败', 'error');
+    }
   }, 550);
 };
 

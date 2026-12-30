@@ -8,6 +8,7 @@ import {
   normalizeVorkApiBase,
   parseVorkFreeModelId,
   resetVorkCatalogCache,
+  streamVorkFreeModel,
   type IVorkGatewayConfig,
 } from './vork-gateway.ts';
 
@@ -172,6 +173,87 @@ describe('vork-gateway', () => {
       (err: { statusCode?: number; statusMessage?: string }) => {
         assert.equal(err.statusCode, 429);
         assert.match(err.statusMessage ?? '', /每日 Token 上限/);
+        return true;
+      },
+    );
+  });
+
+  it('streams SSE deltas, ignores heartbeat comments, and returns usage', async () => {
+    const encoder = new TextEncoder();
+    const chunks = [
+      ': connected\n\n',
+      'data: {"type":"delta","text":"<svg>"}\n\n',
+      ': ping\n\n',
+      'data: {"type":"delta","text":"<circle/></svg>"}\n\n',
+      'data: {"type":"usage","usage":{"promptTokens":12,"completionTokens":34}}\n\n',
+      'data: {"type":"done","model":"glm-4-flash"}\n\n',
+    ];
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) {
+          controller.enqueue(encoder.encode(chunk));
+        }
+        controller.close();
+      },
+    });
+    const deltas: number[] = [];
+
+    const res = await streamVorkFreeModel(
+      baseConfig({ freePlatform: 'glm', freeModel: 'glm-4-flash' }),
+      {
+        provider: 'vork-free',
+        model: 'glm/glm-4-flash',
+        messages: [{ role: 'user', content: 'draw' }],
+      },
+      {
+        onDelta: (_delta, totalChars) => deltas.push(totalChars),
+        fetcher: async (url, init) => {
+          assert.equal(String(url), `${DEFAULT_VORK_SERVER_API_BASE}/ai/stream`);
+          const parsedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          assert.equal(parsedBody.maxTokens, 8192);
+          return new Response(sseStream, {
+            status: 200,
+            headers: { 'Content-Type': 'text/event-stream' },
+          });
+        },
+      },
+    );
+
+    assert.equal(res.content, '<svg><circle/></svg>');
+    assert.deepEqual(res.usage, { inputTokens: 12, outputTokens: 34 });
+    assert.deepEqual(deltas, [5, 20]);
+  });
+
+  it('propagates SSE error events from vork-server stream', async () => {
+    const encoder = new TextEncoder();
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(': connected\n\n'));
+        controller.enqueue(encoder.encode('data: {"type":"error","message":"上游模型超时"}\n\n'));
+        controller.close();
+      },
+    });
+
+    await assert.rejects(
+      () =>
+        streamVorkFreeModel(
+          baseConfig({ freePlatform: 'glm', freeModel: 'glm-4-flash' }),
+          {
+            provider: 'vork-free',
+            model: 'glm/glm-4-flash',
+            messages: [{ role: 'user', content: 'draw' }],
+          },
+          {
+            fetcher: async () =>
+              new Response(sseStream, {
+                status: 200,
+                headers: { 'Content-Type': 'text/event-stream' },
+              }),
+          },
+        ),
+      (err: { statusCode?: number; statusMessage?: string }) => {
+        assert.equal(err.statusCode, 502);
+        assert.match(err.statusMessage ?? '', /上游模型超时/);
         return true;
       },
     );

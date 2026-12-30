@@ -1,9 +1,9 @@
 import { createError, defineEventHandler, readMultipartFormData } from 'h3';
 import { assertLlmRateLimit, assertStudioOrigin } from '../../utils/llm-request-guard';
 import { resolveStudioOwnerKey, uploadStudioArtifactToVork } from '../../utils/vork-storage';
+import { MAX_SCENE_SVG_BYTES, MAX_STUDIO_UPLOAD_BYTES } from '../../utils/vork-storage-helpers';
 
 const ALLOWED_FORMATS = new Set(['svg', 'html', 'vue', 'gif', 'webm', 'mp4']);
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 export default defineEventHandler(async (event) => {
   assertStudioOrigin(event);
@@ -17,8 +17,8 @@ export default defineEventHandler(async (event) => {
   if (!filePart || !filePart.data || filePart.data.byteLength === 0) {
     throw createError({ statusCode: 400, statusMessage: '上传文件为空。' });
   }
-  if (filePart.data.byteLength > MAX_UPLOAD_BYTES) {
-    throw createError({ statusCode: 413, statusMessage: '产物文件超过 20 MB 限制。' });
+  if (filePart.data.byteLength > MAX_STUDIO_UPLOAD_BYTES) {
+    throw createError({ statusCode: 413, statusMessage: '产物文件超过 5 MB 限制。' });
   }
 
   const readField = (name: string): string => {
@@ -30,6 +30,9 @@ export default defineEventHandler(async (event) => {
   const format = readField('format').toLowerCase() || 'svg';
   if (!ALLOWED_FORMATS.has(format)) {
     throw createError({ statusCode: 400, statusMessage: `不支持的产物格式: ${format}` });
+  }
+  if (format === 'svg' && filePart.data.byteLength > MAX_SCENE_SVG_BYTES) {
+    throw createError({ statusCode: 413, statusMessage: '单个 SVG 文件不能超过 1 MB。' });
   }
 
   const visibility = readField('visibility') === 'HIDDEN' ? 'HIDDEN' : 'PUBLIC';

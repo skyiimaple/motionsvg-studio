@@ -12,7 +12,20 @@ const BLOCKED_TAGS = new Set([
 ]);
 const DEFAULT_VIEW_BOX = '0 0 1280 720';
 const SVG_NS = 'http://www.w3.org/2000/svg';
-export const MAX_UPLOADED_SVG_BYTES = 512 * 1024;
+export const MAX_SVG_BYTES = 1024 * 1024;
+export const MAX_UPLOADED_SVG_BYTES = MAX_SVG_BYTES;
+
+const utf8Encoder = new TextEncoder();
+
+export const getUtf8ByteLength = (text: string): number => {
+  return utf8Encoder.encode(text).byteLength;
+};
+
+export const assertSvgWithinLimit = (svgMarkup: string, label = 'SVG'): void => {
+  if (getUtf8ByteLength(svgMarkup) > MAX_SVG_BYTES) {
+    throw new Error(`${label} 超过 1 MB 限制，请精简矢量元素后再试。`);
+  }
+};
 
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${DEFAULT_VIEW_BOX}"><rect width="1280" height="720" fill="#0f172a"/><text x="640" y="360" text-anchor="middle" fill="#94a3b8" font-size="24">Empty SVG</text></svg>`;
 
@@ -158,13 +171,17 @@ export const validateUploadedSvgFile = (
   if (file.size <= 0) {
     return { ok: false, error: `文件「${file.name}」为空，请选择有效的 SVG 文件。` };
   }
-  if (file.size > MAX_UPLOADED_SVG_BYTES) {
-    return { ok: false, error: `文件「${file.name}」超过 512 KB 限制，请压缩后再上传。` };
+  if (file.size > MAX_UPLOADED_SVG_BYTES || getUtf8ByteLength(content) > MAX_SVG_BYTES) {
+    return { ok: false, error: `文件「${file.name}」超过 1 MB 限制，请压缩后再上传。` };
   }
   if (!/<svg\b[\s\S]*<\/svg>/i.test(content)) {
     return { ok: false, error: `文件「${file.name}」不包含有效的 <svg> 标签。` };
   }
-  return { ok: true, svg: sanitizeSvgMarkup(content) };
+  const sanitized = sanitizeSvgMarkup(content);
+  if (getUtf8ByteLength(sanitized) > MAX_SVG_BYTES) {
+    return { ok: false, error: `文件「${file.name}」超过 1 MB 限制，请压缩后再上传。` };
+  }
+  return { ok: true, svg: sanitized };
 };
 
 export const sanitizeSvgMarkup = (raw: string): string => {

@@ -201,7 +201,9 @@ import {
   downloadTextFile,
   exportProjectMedia,
 } from '@/utils/export-engine';
-import { sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
+import { MAX_SVG_BYTES, sanitizeSvgMarkup } from '@/utils/svg-sanitizer';
+
+const MAX_CLOUD_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 defineOptions({
   name: 'ExportModal',
@@ -302,6 +304,12 @@ const saveTextArtifactToCloud = async (
   try {
     const visibility = publicShareEnabled.value ? 'PUBLIC' : 'HIDDEN';
     const blob = new Blob([content], { type: mimeType });
+    if (format === 'svg' && blob.size > MAX_SVG_BYTES) {
+      throw new Error('单个 SVG 文件不能超过 1 MB。');
+    }
+    if (blob.size > MAX_CLOUD_UPLOAD_BYTES) {
+      throw new Error('上传文件超过 5 MB 限制，请降低帧率/清晰度或压缩后重试。');
+    }
     const uploaded = await projectStore.saveArtifactToCloud({
       file: blob,
       filename: getSafeFilename(format),
@@ -361,6 +369,9 @@ const handleStartMediaExport = async (saveToCloud = false): Promise<void> => {
     );
     const filename = getSafeFilename(mediaOptions.format);
     if (saveToCloud) {
+      if (blob.size > MAX_CLOUD_UPLOAD_BYTES) {
+        throw new Error('上传文件超过 5 MB 限制，请降低帧率/清晰度或压缩后重试。');
+      }
       exportLabel.value = '正在上传到云端文件库...';
       const visibility = publicShareEnabled.value ? 'PUBLIC' : 'HIDDEN';
       const uploaded = await projectStore.saveArtifactToCloud({

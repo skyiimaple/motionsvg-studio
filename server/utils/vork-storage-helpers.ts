@@ -1,3 +1,51 @@
+export const MAX_SCENE_SVG_BYTES = 1024 * 1024;
+export const MAX_STUDIO_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+const checkScenesArray = (scenes: unknown, prefix: string): string | null => {
+  if (!Array.isArray(scenes)) {
+    return null;
+  }
+  for (let i = 0; i < scenes.length; i += 1) {
+    const item = scenes[i];
+    if (item && typeof item === 'object' && 'svgMarkup' in item) {
+      const svgMarkup = (item as { svgMarkup?: unknown }).svgMarkup;
+      if (
+        typeof svgMarkup === 'string' &&
+        Buffer.byteLength(svgMarkup, 'utf8') > MAX_SCENE_SVG_BYTES
+      ) {
+        return `${prefix}第 ${i + 1} 幕 SVG 超过 1 MB 限制。`;
+      }
+    }
+  }
+  return null;
+};
+
+export const findOversizedSceneSvgError = (payload: Record<string, unknown>): string | null => {
+  const directErr = checkScenesArray(payload.scenes, '');
+  if (directErr) {
+    return directErr;
+  }
+  for (const key of ['chatHistory', 'messages'] as const) {
+    const list = payload[key];
+    if (!Array.isArray(list)) {
+      continue;
+    }
+    for (let i = 0; i < list.length; i += 1) {
+      const msg = list[i];
+      if (msg && typeof msg === 'object' && 'snapshotScenes' in msg) {
+        const snapErr = checkScenesArray(
+          (msg as { snapshotScenes?: unknown }).snapshotScenes,
+          `历史快照（第 ${i + 1} 条消息）`,
+        );
+        if (snapErr) {
+          return snapErr;
+        }
+      }
+    }
+  }
+  return null;
+};
+
 export const safePathSegment = (raw: string, fallback: string, maxLen = 64): string => {
   const cleaned = raw.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
   return cleaned.slice(0, maxLen) || fallback;

@@ -196,6 +196,53 @@ describe('llm-prompts response parsers', () => {
       /scenes 列表为空/,
     );
   });
+
+  it('enforces 1 MB limit per SVG in single and multi-scene parsers', () => {
+    const hugeSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text>${'a'.repeat(1_050_000)}</text></svg>`;
+    assert.throws(() => parseSingleSvgResponse(hugeSvg), /超过 1 MB/);
+
+    const okSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text>${'a'.repeat(700_000)}</text></svg>`;
+    const validMulti = parseMultiSceneResponse(
+      JSON.stringify({
+        title: '双幕测试',
+        scenes: [
+          { title: '01', durationMs: 4000, transition: 'fade', subtitle: '', svgMarkup: okSvg },
+          { title: '02', durationMs: 4000, transition: 'fade', subtitle: '', svgMarkup: okSvg },
+        ],
+      }),
+      'editorial-diagram',
+      '兜底',
+    );
+    assert.equal(validMulti.scenes.length, 2);
+
+    assert.throws(
+      () =>
+        parseMultiSceneResponse(
+          JSON.stringify({
+            title: '超限测试',
+            scenes: [
+              {
+                title: '01',
+                durationMs: 4000,
+                transition: 'fade',
+                subtitle: '',
+                svgMarkup: okSvg,
+              },
+              {
+                title: '02',
+                durationMs: 4000,
+                transition: 'fade',
+                subtitle: '',
+                svgMarkup: hugeSvg,
+              },
+            ],
+          }),
+          'editorial-diagram',
+          '兜底',
+        ),
+      /第 2 幕 SVG 超过 1 MB/,
+    );
+  });
 });
 
 describe('computeFrameWaitMs', () => {
