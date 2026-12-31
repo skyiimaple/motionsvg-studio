@@ -464,7 +464,6 @@ export const streamVorkFreeModel = async (
         ...(body.systemPrompt ? { systemPrompt: body.systemPrompt } : {}),
         messages: Array.isArray(body.messages) ? body.messages : [],
         ...(typeof body.temperature === 'number' ? { temperature: body.temperature } : {}),
-        maxTokens: 8192,
         callerApp: 'motionsvg-studio',
       }),
       signal: controller.signal,

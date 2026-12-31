@@ -210,7 +210,7 @@ describe('vork-gateway', () => {
         fetcher: async (url, init) => {
           assert.equal(String(url), `${DEFAULT_VORK_SERVER_API_BASE}/ai/stream`);
           const parsedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-          assert.equal(parsedBody.maxTokens, 8192);
+          assert.equal('maxTokens' in parsedBody, false);
           return new Response(sseStream, {
             status: 200,
             headers: { 'Content-Type': 'text/event-stream' },

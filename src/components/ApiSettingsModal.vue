@@ -7,7 +7,15 @@
     @update:open="handleModalOpenChange"
   >
     <div class="settings-body">
-      <VAiModelSettings v-model="providersDraft" v-model:active-provider-id="activeProviderIdDraft">
+      <VAiModelSettings
+        v-model="providersDraft"
+        v-model:active-provider-id="activeProviderIdDraft"
+        :class="{ 'is-vork-free-active': isVorkFreeActive }"
+        :show-api-key="!isVorkFreeActive"
+        :allow-remove-provider="!isVorkFreeActive"
+        :allow-add-model="!isVorkFreeActive"
+        :allow-remove-model="!isVorkFreeActive"
+      >
         <template #provider-extra="{ provider }">
           <div class="provider-extra-panel">
             <div class="provider-extra-row">
@@ -75,7 +83,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   VAiModelSettings,
   VBadge,
@@ -113,6 +121,9 @@ const activeModelByProviderDraft = ref<Record<string, string>>({
 const demoFallbackDraft = ref<boolean>(llmStore.useDemoFallback);
 const testingProviderId = ref<string | null>(null);
 const testResults = ref<Record<string, ITestFeedback>>({});
+const isVorkFreeActive = computed<boolean>(
+  () => activeProviderIdDraft.value === VORK_FREE_PROVIDER_ID,
+);
 
 watch(
   () => llmStore.isSettingsOpen,
@@ -165,11 +176,12 @@ const testConnection = async (provider: VAiProviderConfig): Promise<void> => {
 
   testingProviderId.value = provider.id;
   try {
+    const isVorkFree = provider.id === VORK_FREE_PROVIDER_ID;
     const res = await testLlmConnection({
       provider: provider.id,
       model: modelId,
-      baseUrl: (provider.baseUrl ?? '').trim(),
-      apiKey: (provider.apiKey ?? '').trim(),
+      baseUrl: isVorkFree ? '' : (provider.baseUrl ?? '').trim(),
+      apiKey: isVorkFree ? '' : (provider.apiKey ?? '').trim(),
     });
     testResults.value = {
       ...testResults.value,
@@ -197,6 +209,10 @@ const handleSaveSettings = (): void => {
   display: flex;
   flex-direction: column;
   gap: $space-4;
+}
+
+.is-vork-free-active :deep(.vk-ai-settings__fields) {
+  display: none;
 }
 
 .provider-extra-panel {
